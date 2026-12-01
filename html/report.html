@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report a Problem — Biyahero</title>
+  <link rel="preconnect" href="https://fonts.cdnfonts.com" />
+  <link href="https://fonts.cdnfonts.com/css/mona-sans" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css" />
+  <link rel="stylesheet" href="../css/shared.css" />
+  <link rel="stylesheet" href="../css/commuter.css" />
+  <link rel="stylesheet" href="../css/sm-shell.css" />
+  <link rel="stylesheet" href="../css/route-info.css" />
+  <link rel="stylesheet" href="../css/biyahero-theme.css" />
+</head>
+<body class="sm-body">
+  <a class="sm-skip" href="#main">Skip to content</a>
+
+  <div class="sm-page" id="app-shell">
+    <header class="sm-header site-nav">
+      <a class="sm-logo" href="/" aria-label="Biyahero home">
+        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
+        <span>Biyahero</span>
+      </a>
+      <nav class="sm-pillnav site-nav-links" aria-label="Main menu">
+        <a href="dashboard.html" class="sm-pillnav__item">Home</a>
+        <a href="plan-trip.html" class="sm-pillnav__item">Plan a Trip</a>
+        <a href="routes.html" class="sm-pillnav__item">Routes</a>
+        <a href="fare-guide.html" class="sm-pillnav__item">Fares</a>
+        <a href="updates.html" class="sm-pillnav__item">Updates</a>
+        <a href="report.html" class="sm-pillnav__item is-active" aria-current="page">Report issue</a>
+        <template data-account-nav>
+          <a href="commuter-profile.html" class="sm-pillnav__item">Profile</a>
+        </template>
+      </nav>
+      <div class="sm-header__right site-nav-actions">
+        <div class="sm-user user-chip" title="Your account" hidden>
+          <div class="sm-user__avatar user-avatar" aria-hidden="true">??</div>
+          <span class="sm-user__name user-name">Loading…</span>
+        </div>
+        <button type="button" class="sm-iconbtn btn-logout" aria-label="Log in">
+          <i class="ri-login-box-line" aria-hidden="true"></i><span data-session-action>Log in</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="sm-main" id="main" tabindex="-1">
+      <section class="sm-page-hero" aria-labelledby="page-hero-title">
+
+        <div class="sm-page-hero__copy">
+
+          <h1 class="sm-page-hero__title" id="page-hero-title">Report a problem</h1>
+          <p class="sm-page-hero__sub">Send a realtime note about traffic, detours, or wrong info. You only need an account here.</p>
+        </div>
+      </section>
+
+      <div class="page-body ri-body">
+        <div id="guest-gate" class="ri-gate" hidden>
+          <h2>Log in to send a realtime report</h2>
+          <p>Browsing and planning stay free. An account is only for reports so we can follow up and cut spam. Your draft is kept when you come back.</p>
+          <div class="ri-gate__actions">
+            <a class="sm-btn sm-btn--orange" data-login href="../html/login.html">Log in</a>
+            <a class="sm-btn sm-btn--glass" data-signup href="../html/commuter-signup.html">Sign up</a>
+            <a class="sm-btn sm-btn--glass" href="plan-trip.html">Keep planning as Guest</a>
+          </div>
+        </div>
+
+        <div id="form-section" hidden>
+          <form id="report-form" class="ri-card" novalidate>
+            <div id="form-error" class="input-error-msg" role="alert" hidden></div>
+            <div id="similar-box" class="ri-banner" hidden></div>
+
+            <div class="form-group">
+              <label for="report-category">Category *</label>
+              <select id="report-category" required>
+                <option value="">Pick one</option>
+                <option value="incorrect_stop">Incorrect stop</option>
+                <option value="missing_stop">Missing stop</option>
+                <option value="outdated_fare">Outdated fare information</option>
+                <option value="route_change">Route change or detour not shown</option>
+                <option value="service_disruption">Service disruption or road closure</option>
+                <option value="other">Other route-related concern</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="report-route">Affected route code</label>
+              <input id="report-route" type="text" placeholder="e.g. 01K" autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="report-stop">Affected stop</label>
+              <input id="report-stop" type="text" placeholder="Stop name" autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="report-desc">What happened? *</label>
+              <textarea id="report-desc" rows="4" required placeholder="Short, clear description"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="report-suggest">Suggested correction</label>
+              <textarea id="report-suggest" rows="2" placeholder="e.g. correct fare or new stop name"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="report-when">When did you see this?</label>
+              <input id="report-when" type="datetime-local" />
+            </div>
+            <div class="form-group">
+              <label>Map pin (optional)</label>
+              <div class="ri-toolbar">
+                <input id="report-lat" type="text" placeholder="Latitude" aria-label="Latitude" />
+                <input id="report-lng" type="text" placeholder="Longitude" aria-label="Longitude" />
+                <button type="button" class="trip-mini-btn" id="use-my-location">Use my location</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="report-photos">Photos (max 3, 5 MB each)</label>
+              <input id="report-photos" type="file" accept="image/*" multiple />
+            </div>
+            <button type="submit" class="sm-btn sm-btn--orange">Send report</button>
+          </form>
+          <div id="report-confirm" hidden></div>
+        </div>
+
+        <h2 class="section-title">My reports</h2>
+        <div id="my-reports-list" aria-live="polite"></div>
+        <div id="report-detail" class="ri-card" hidden></div>
+      </div>
+    </main>
+  </div>
+  <script src="../js/user-soft.js"></script>
+  <script src="../js/user-reports.js"></script>
+</body>
+</html>

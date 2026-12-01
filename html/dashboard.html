@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#FF7A00" />
+  <meta name="description" content="Your Biyahero home — plan trips, check updates, and see recent rides." />
+  <title>Home — Biyahero</title>
+
+  <link rel="preconnect" href="https://fonts.cdnfonts.com" />
+  <link href="https://fonts.cdnfonts.com/css/mona-sans" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css" />
+  <link rel="stylesheet" href="../css/sm-shell.css" />
+  <link rel="stylesheet" href="../css/biyahero-theme.css" />
+</head>
+<body class="sm-body">
+  <a class="sm-skip" href="#main">Skip to content</a>
+
+  <div class="sm-page" id="app-shell">
+    <!-- Top bar: logo · pill nav · user -->
+    <header class="sm-header site-nav">
+      <a class="sm-logo" href="dashboard.html" aria-label="Biyahero home">
+        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
+        <span>Biyahero</span>
+      </a>
+
+      <nav class="sm-pillnav site-nav-links" aria-label="Main menu">
+        <a href="dashboard.html" class="sm-pillnav__item is-active" aria-current="page">Home</a>
+        <a href="plan-trip.html" class="sm-pillnav__item">Plan a Trip</a>
+        <a href="routes.html" class="sm-pillnav__item">Routes</a>
+        <a href="fare-guide.html" class="sm-pillnav__item">Fares</a>
+        <a href="updates.html" class="sm-pillnav__item">Updates</a>
+        <a href="report.html" class="sm-pillnav__item">Report issue</a>
+        <template data-account-nav>
+          <a href="commuter-profile.html" class="sm-pillnav__item">Profile</a>
+        </template>
+      </nav>
+
+      <div class="sm-header__right site-nav-actions">
+        <div class="sm-user user-chip" title="Your account" hidden>
+          <div class="sm-user__avatar user-avatar" aria-hidden="true">??</div>
+          <span class="sm-user__name user-name">Loading…</span>
+        </div>
+        <button type="button" class="sm-iconbtn btn-logout" aria-label="Log in">
+          <i class="ri-login-box-line" aria-hidden="true"></i><span data-session-action>Log in</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="sm-main" id="main" tabindex="-1">
+      <section class="home-feature" aria-labelledby="hero-title">
+        <div class="home-feature__copy">
+          <h1 id="hero-title">Find your way around Cebu.</h1>
+          <p>Compare jeepney and bus routes, check estimated fares, and see where to transfer.</p>
+          <div class="sm-page-hero__actions">
+            <a class="sm-btn sm-btn--orange" href="plan-trip.html">Plan a Trip <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
+            <a class="sm-btn sm-btn--soft" href="routes.html">Browse Routes</a>
+          </div>
+        </div>
+        <img class="home-feature__photo" src="../img/cebu.jpg" alt="" />
+      </section>
+
+      <section class="home-quick-plan" aria-labelledby="quick-plan-title">
+        <h2 id="quick-plan-title">Quick plan</h2>
+        <form class="home-quick-plan__form" action="plan-trip.html" method="get">
+          <label>
+            <span>From</span>
+            <select name="from">
+              <option>Colon Street</option>
+              <option>Carbon Market</option>
+              <option>Fuente Osmeña Circle</option>
+              <option>Parkmall</option>
+              <option>IT Park</option>
+            </select>
+          </label>
+          <label>
+            <span>To</span>
+            <select name="to">
+              <option>SM City Cebu</option>
+              <option>Ayala Center Cebu</option>
+              <option>Cebu South Bus Terminal</option>
+              <option>Mactan-Cebu International Airport</option>
+              <option>IT Park</option>
+            </select>
+          </label>
+          <button class="sm-btn sm-btn--orange" type="submit">Open planner <i class="ri-arrow-right-line" aria-hidden="true"></i></button>
+        </form>
+      </section>
+
+      <section class="home-tools" aria-labelledby="tools-title">
+        <h2 id="tools-title">Commuter tools</h2>
+        <div class="home-tools__list">
+          <a class="home-tool" href="fare-guide.html">
+            <i class="ri-wallet-3-line" aria-hidden="true"></i>
+            <strong>Check fares</strong>
+            <span>See estimated costs before you ride.</span>
+          </a>
+          <a class="home-tool" href="updates.html">
+            <i class="ri-road-map-line" aria-hidden="true"></i>
+            <strong>See route updates</strong>
+            <span>Check published route changes and advisories.</span>
+          </a>
+          <a class="home-tool" href="report.html">
+            <i class="ri-flag-line" aria-hidden="true"></i>
+            <strong>Report an issue</strong>
+            <span>Log in to send a report for review.</span>
+          </a>
+        </div>
+      </section>
+
+      <footer class="sm-foot">
+        <p>Biyahero · Cebu public transit help</p>
+        <div class="sm-foot__links">
+          <a href="feedback.html">Feedback</a>
+          <a href="report.html">Report Issue</a>
+          <button type="button" class="sm-textlink btn-logout" data-session-action>Log in</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script src="../js/user-soft.js"></script>
+</body>
+</html>

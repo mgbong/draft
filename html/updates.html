@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Route &amp; Traffic Updates — Biyahero</title>
+  <link rel="preconnect" href="https://fonts.cdnfonts.com" />
+  <link href="https://fonts.cdnfonts.com/css/mona-sans" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css" />
+  <link rel="stylesheet" href="../css/shared.css" />
+  <link rel="stylesheet" href="../css/commuter.css" />
+  <link rel="stylesheet" href="../css/sm-shell.css" />
+  <link rel="stylesheet" href="../css/route-info.css" />
+  <link rel="stylesheet" href="../css/biyahero-theme.css" />
+</head>
+<body class="sm-body">
+  <a class="sm-skip" href="#main">Skip to content</a>
+
+  <div class="sm-page" id="app-shell">
+    <header class="sm-header site-nav">
+      <a class="sm-logo" href="/" aria-label="Biyahero home">
+        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
+        <span>Biyahero</span>
+      </a>
+      <nav class="sm-pillnav site-nav-links" aria-label="Main menu">
+        <a href="dashboard.html" class="sm-pillnav__item">Home</a>
+        <a href="plan-trip.html" class="sm-pillnav__item">Plan a Trip</a>
+        <a href="routes.html" class="sm-pillnav__item">Routes</a>
+        <a href="fare-guide.html" class="sm-pillnav__item">Fares</a>
+        <a href="updates.html" class="sm-pillnav__item is-active" aria-current="page">Updates</a>
+        <a href="report.html" class="sm-pillnav__item">Report issue</a>
+        <template data-account-nav>
+          <a href="commuter-profile.html" class="sm-pillnav__item">Profile</a>
+        </template>
+      </nav>
+      <div class="sm-header__right site-nav-actions">
+        <div class="sm-user user-chip" title="Your account" hidden>
+          <div class="sm-user__avatar user-avatar" aria-hidden="true">??</div>
+          <span class="sm-user__name user-name">Loading…</span>
+        </div>
+        <button type="button" class="sm-iconbtn btn-logout" aria-label="Log in">
+          <i class="ri-login-box-line" aria-hidden="true"></i><span data-session-action>Log in</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="sm-main" id="main" tabindex="-1">
+      <section class="sm-page-hero" aria-labelledby="page-hero-title">
+
+        <div class="sm-page-hero__copy">
+
+          <h1 class="sm-page-hero__title" id="page-hero-title">Updates</h1>
+          <p class="sm-page-hero__sub">Verified route changes are separate from general traffic notes. Each post shows its source.</p>
+          <div class="sm-page-hero__actions">
+            <a class="sm-btn sm-btn--orange" href="report.html">Send realtime report <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
+            <a class="sm-btn sm-btn--glass" href="plan-trip.html">Plan a Trip <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
+          </div>
+        </div>
+      </section>
+
+      <div class="page-body ri-body">
+        <aside class="upd-meta" id="updates-meta" aria-label="Data freshness">
+          <div class="upd-meta__row">
+            <span class="ri-badge ri-badge--ok"><i class="ri-shield-check-line" aria-hidden="true"></i> Verified route change</span>
+            <span class="ri-badge ri-badge--warn"><i class="ri-traffic-light-line" aria-hidden="true"></i> Traffic advisory</span>
+          </div>
+          <p id="upd-refresh-label" class="ri-muted">Loading refresh info…</p>
+          <p id="upd-last-data" class="ri-muted"></p>
+        </aside>
+
+        <div class="ri-toolbar" aria-label="Filters">
+          <select id="filter-view" aria-label="What to show">
+            <option value="all" selected>All updates</option>
+            <option value="route_changes">Verified route changes only</option>
+            <option value="traffic">Traffic advisories only</option>
+          </select>
+          <select id="filter-severity" aria-label="Severity">
+            <option value="">All severity</option>
+            <option value="info">Info</option>
+            <option value="warning">Warning</option>
+            <option value="critical">Critical</option>
+          </select>
+          <label><input type="checkbox" id="filter-history" /> Show expired advisories</label>
+        </div>
+
+        <section class="upd-section" id="section-route-changes" aria-labelledby="route-changes-heading">
+          <div class="upd-section__head">
+            <h2 class="section-title" id="route-changes-heading">
+              <i class="ri-shield-check-line" aria-hidden="true"></i>
+              Verified route changes
+            </h2>
+            <p class="ri-muted">Staff-approved path, stop, or terminal changes. These can change Plan Trip results.</p>
+          </div>
+          <div id="route-changes-list" aria-live="polite"></div>
+        </section>
+
+        <section class="upd-section" id="section-traffic" aria-labelledby="traffic-heading">
+          <div class="upd-section__head">
+            <h2 class="section-title" id="traffic-heading">
+              <i class="ri-traffic-light-line" aria-hidden="true"></i>
+              Traffic &amp; service advisories
+            </h2>
+            <p class="ri-muted">General road delays, weather, events, or service heads-up. Not a full rewrite of a line.</p>
+          </div>
+          <div class="count-badge" id="count-badge"><i class="ri-notification-line"></i> Loading…</div>
+          <div id="updates-list" aria-live="polite"></div>
+        </section>
+
+        <details class="upd-sources ri-card">
+          <summary>Data sources &amp; how often we refresh</summary>
+          <div id="upd-sources-body" class="ri-muted">Loading…</div>
+        </details>
+      </div>
+    </main>
+  </div>
+  <script src="../js/user-soft.js"></script>
+  <script src="../js/advisories.js"></script>
+</body>
+</html>

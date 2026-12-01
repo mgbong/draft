@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Commuter Sign Up — Biyahero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="../css/signup.css" />
+  <link rel="stylesheet" href="../css/commutersignup.css" />
+  <link rel="stylesheet" href="../css/static-inline.css">
+  <link rel="stylesheet" href="../css/biyahero-theme.css" />
+</head>
+
+<body class="auth-body">
+  <a class="site-skip" href="#signup-main">Skip to content</a>
+
+
+  <header class="site-header">
+    <div class="header-inner site-nav">
+      <a class="brand" href="/" aria-label="Biyahero home">
+        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
+        <span>Biyahero</span>
+      </a>
+
+      <nav class="site-nav-links" aria-label="Main navigation">
+        <a href="dashboard.html">Home</a>
+        <a href="plan-trip.html">Plan a Trip</a>
+        <a href="routes.html">Routes</a>
+        <a href="fare-guide.html">Fares</a>
+        <a href="updates.html">Updates</a>
+      </nav>
+      <div class="site-nav-actions"><a class="site-nav-action" href="signup.html">Sign Up</a></div>
+    </div>
+  </header>
+
+
+  <main class="auth-page" id="signup-main" tabindex="-1">
+    <div class="auth-grid">
+
+
+      <div class="auth-left">
+
+        <h1 class="auth-headline">
+          <span class="navy">Your Journey</span><br>
+          <span class="green">Starts Here.</span>
+        </h1>
+
+        <p class="auth-desc">
+          Plan your routes, check fare estimates, and navigate Cebu's
+          public transport network with confidence.
+        </p>
+
+        <ul class="checklist">
+          <li>
+            <i class="ri-check-line check-icon" aria-hidden="true"></i>
+            Find the cheapest or fastest route
+          </li>
+          <li>
+            <i class="ri-check-line check-icon" aria-hidden="true"></i>
+            Compare jeepneys and buses
+          </li>
+          <li>
+            <i class="ri-check-line check-icon" aria-hidden="true"></i>
+            Know your fare before you ride
+          </li>
+        </ul>
+      </div>
+
+
+      <div class="auth-card auth-form-card">
+        <h2 class="auth-card__title">Commuter Sign Up</h2>
+        <p class="auth-card__sub">Enter your details to try the signup demo.</p>
+
+        <form id="commuter-form" class="commuter-form" data-signup-form data-api="/api/commuter/signup" data-redirect="/html/login.html">
+
+          <div class="form-group">
+            <label for="fullname">Full Name</label>
+            <input type="text" id="fullname" name="fullname" placeholder="e.g. Juan Dela Cruz" autocomplete="name"
+              required />
+            <span class="field-error" id="fullname-error"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" name="email" placeholder="you@email.com" autocomplete="email" required />
+            <span class="field-error" id="email-error"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="input-wrap">
+              <input type="password" id="password" name="password" placeholder="Create a password (min 8 chars)"
+                autocomplete="new-password" minlength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" title="Use at least 8 characters, including a letter and a number." required />
+              <button class="eye-btn" id="toggle-pw" type="button" aria-label="Show password" aria-controls="password">
+                <i class="ri-eye-off-line" id="eye-icon"></i>
+              </button>
+            </div>
+            <span class="field-error" id="password-error"></span>
+          </div>
+
+          <div class="form-group form-group--confirm">
+            <label for="confirm">Confirm Password</label>
+            <div class="input-wrap">
+              <input type="password" id="confirm" name="confirm" placeholder="Repeat your password"
+                autocomplete="new-password" required />
+              <button class="eye-btn" id="toggle-confirm" type="button" aria-label="Show confirm password" aria-controls="confirm">
+                <i class="ri-eye-off-line" id="eye-icon-confirm"></i>
+              </button>
+            </div>
+            <span class="field-error" id="confirm-error"></span>
+          </div>
+
+          <div class="input-error-msg" id="form-error" role="alert" aria-live="polite"></div>
+
+          <button class="btn btn-primary btn-full btn-lg static-inline-013" type="submit">
+            Create Account
+          </button>
+          <p class="signup-feedback" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="auth-card__divider"></div>
+
+        <p class="auth-card__footer">
+          Already have an account? <a href="login.html">Log in</a>
+        </p>
+      </div>
+
+    </div>
+  </main>
+  <script src="../js/signup-interactions.js"></script>
+</body>
+
+</html>

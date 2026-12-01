@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile — Biyahero</title>
+  <link rel="preconnect" href="https://fonts.cdnfonts.com" />
+  <link href="https://fonts.cdnfonts.com/css/mona-sans" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css" />
+<link rel="stylesheet" href="../css/shared.css" />
+  <link rel="stylesheet" href="../css/commuter.css" />
+  <link rel="stylesheet" href="../css/static-inline.css" />
+<style>
+    /* ── Profile layout (flex wrap, no @media) ──────────── */
+    .profile-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: flex-start;
+      width: 100%;
+    }
+    .profile-grid > .profile-id-card {
+      flex: 1 1 240px;
+      max-width: 320px;
+    }
+    .profile-grid > .profile-edit-card {
+      flex: 2 1 360px;
+      min-width: 0;
+    }
+
+    /* ── Identity card (left column) ────────────────────── */
+    .profile-id-card {
+      background: var(--teal, #111A41);
+      border-radius: 14px;
+      padding: 32px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      color: #fff;
+      text-align: center;
+    }
+    .profile-avatar-xl {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.18);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; font-weight: 700;
+      letter-spacing: 1px;
+      border: 3px solid rgba(255,255,255,0.3);
+    }
+    .profile-id-name  { font-size: 18px; font-weight: 700; margin-top: 4px; }
+    .profile-id-email { font-size: 13px; opacity: .75; word-break: break-all; }
+    .profile-id-since { font-size: 12px; opacity: .55; margin-top: 4px; }
+
+    /* ── Edit card (right column) ───────────────────────── */
+    .profile-edit-card {
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid #e8eaf0;
+      padding: 28px 28px 24px;
+    }
+    .profile-edit-card__title {
+      font-size: 16px; font-weight: 700;
+      color: var(--teal, #111A41);
+      margin-bottom: 20px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .profile-form-group {
+      margin-bottom: 16px;
+    }
+    .profile-form-group label {
+      display: block;
+      font-size: 12px; font-weight: 600;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 6px;
+    }
+    .profile-form-group input {
+      width: 100%; box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #111827;
+      background: #f9fafb;
+      transition: border-color 150ms;
+    }
+    .profile-form-group input:focus {
+      outline: none;
+      border-color: var(--teal, #111A41);
+      background: #fff;
+    }
+    .profile-form-group input[readonly] {
+      background: #f3f4f6;
+      color: #9ca3af;
+      cursor: not-allowed;
+    }
+    .profile-form-hint {
+      font-size: 11px; color: #9ca3af; margin-top: 4px;
+    }
+    .profile-form-divider {
+      border: none; border-top: 1px solid #e8eaf0;
+      margin: 20px 0;
+    }
+    .profile-form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      width: 100%;
+    }
+    .profile-form-row > .profile-form-group {
+      flex: 1 1 180px;
+      min-width: 0;
+    }
+    .profile-save-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 22px;
+      background: var(--teal, #111A41);
+      color: #fff;
+      border: none; border-radius: 8px;
+      font-size: 14px; font-weight: 600;
+      cursor: pointer;
+      transition: opacity 150ms;
+    }
+    .profile-save-btn:hover  { opacity: .88; }
+    .profile-save-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .profile-feedback {
+      margin-top: 12px;
+      font-size: 13px; font-weight: 500;
+      min-height: 20px;
+    }
+    .profile-feedback--ok    { color: #16a34a; }
+    .profile-feedback--error { color: #dc2626; }
+  </style>
+  <link rel="stylesheet" href="../css/sm-shell.css" />
+  <link rel="stylesheet" href="../css/route-info.css" />
+  <link rel="stylesheet" href="../css/biyahero-theme.css" />
+</head>
+<body class="sm-body">
+  <a class="sm-skip" href="#main">Skip to content</a>
+
+  <div class="sm-page" id="app-shell">
+    <header class="sm-header site-nav">
+      <a class="sm-logo" href="dashboard.html" aria-label="Biyahero home">
+        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
+        <span>Biyahero</span>
+      </a>
+
+      <nav class="sm-pillnav site-nav-links" aria-label="Main menu">
+        <a href="dashboard.html" class="sm-pillnav__item">Home</a>
+        <a href="plan-trip.html" class="sm-pillnav__item">Plan a Trip</a>
+        <a href="routes.html" class="sm-pillnav__item">Routes</a>
+        <a href="fare-guide.html" class="sm-pillnav__item">Fares</a>
+        <a href="updates.html" class="sm-pillnav__item">Updates</a>
+        <a href="report.html" class="sm-pillnav__item">Report issue</a>
+        <template data-account-nav>
+          <a href="commuter-profile.html" class="sm-pillnav__item is-active" aria-current="page">Profile</a>
+        </template>
+      </nav>
+
+      <div class="sm-header__right site-nav-actions">
+        <div class="sm-user user-chip" title="Your account" hidden>
+          <div class="sm-user__avatar user-avatar" aria-hidden="true">??</div>
+          <span class="sm-user__name user-name">Loading…</span>
+        </div>
+        <button type="button" class="sm-iconbtn btn-logout" aria-label="Log in">
+          <i class="ri-login-box-line" aria-hidden="true"></i><span data-session-action>Log in</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="sm-main" id="main" tabindex="-1">
+      <section class="sm-page-hero" aria-labelledby="page-hero-title">
+
+        <div class="sm-page-hero__copy">
+
+          <h1 class="sm-page-hero__title" id="page-hero-title">My Profile</h1>
+          <p class="sm-page-hero__sub">Optional account details. You can plan trips as a guest — log in mainly to send realtime reports.</p>
+          <div class="sm-page-hero__actions">
+            <a class="sm-btn sm-btn--orange" href="plan-trip.html">Plan a Trip <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
+            <a class="sm-btn sm-btn--glass" href="dashboard.html">Back Home <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
+          </div>
+        </div>
+      </section>
+
+<div class="page-body">
+
+        <div id="profile-guest-gate" class="ri-gate" hidden style="margin:16px;max-width:640px;">
+          <h2>You are browsing as Guest</h2>
+          <p>No account needed for Plan Trip, Routes, Fares, or Updates. Log in or Sign up when you want to send a realtime report or keep a profile.</p>
+          <div class="ri-gate__actions">
+            <a class="sm-btn sm-btn--orange" href="login.html?next=/html/commuter-profile.html">Log in</a>
+            <a class="sm-btn sm-btn--glass" href="commuter-signup.html?next=/html/commuter-profile.html">Sign up</a>
+            <a class="sm-btn sm-btn--glass" href="plan-trip.html">Keep planning</a>
+          </div>
+        </div>
+
+        <div class="profile-grid" id="profile-content">
+
+          <!-- Left: identity card -->
+          <div class="profile-id-card">
+            <div class="profile-avatar-xl" id="profile-avatar">??</div>
+            <div class="profile-id-name"  id="profile-name">Loading…</div>
+            <div class="profile-id-email" id="profile-email"></div>
+            <span class="badge badge-teal"><i class="ri-user-line"></i> Commuter</span>
+            <div class="profile-id-since" id="profile-since"></div>
+          </div>
+
+          <!-- Right: edit form -->
+          <div class="profile-edit-card">
+            <div class="profile-edit-card__title">
+              <i class="ri-edit-line"></i> Edit Profile
+            </div>
+
+            <form id="profile-form" novalidate>
+              <div class="profile-form-row">
+                <div class="profile-form-group">
+                  <label for="edit-fullname">Full Name</label>
+                  <input type="text" id="edit-fullname" name="fullname"
+                         placeholder="Your full name" required />
+                </div>
+                <div class="profile-form-group">
+                  <label for="edit-contact">Mobile Number</label>
+                  <input type="text" id="edit-contact" name="contact"
+                         placeholder="+63 9XX XXX XXXX" />
+                </div>
+              </div>
+
+              <div class="profile-form-group">
+                <label for="edit-email">Email Address</label>
+                <input type="email" id="edit-email" name="email" readonly />
+                <p class="profile-form-hint">Email cannot be changed.</p>
+              </div>
+
+              <hr class="profile-form-divider" />
+              <div class="profile-edit-card__title" style="font-size:14px; margin-bottom:16px;">
+                <i class="ri-lock-line"></i> Change Password
+                <span style="font-size:12px; font-weight:400; color:#6b7280;">(leave blank to keep current)</span>
+              </div>
+
+              <div class="profile-form-group">
+                <label for="edit-current-pw">Current Password</label>
+                <input type="password" id="edit-current-pw" name="current_password"
+                       placeholder="Enter current password" autocomplete="current-password" />
+              </div>
+              <div class="profile-form-row">
+                <div class="profile-form-group">
+                  <label for="edit-new-pw">New Password</label>
+                  <input type="password" id="edit-new-pw" name="new_password"
+                         placeholder="Min 8 characters" autocomplete="new-password" minlength="8" />
+                </div>
+                <div class="profile-form-group">
+                  <label for="edit-confirm-pw">Confirm New Password</label>
+                  <input type="password" id="edit-confirm-pw" name="confirm_password"
+                         placeholder="Repeat new password" autocomplete="new-password" />
+                </div>
+              </div>
+
+              <button type="submit" class="profile-save-btn" id="save-btn">
+                <i class="ri-save-line"></i> Save Changes
+              </button>
+              <p class="profile-feedback" id="profile-feedback" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+
+        </div>
+      
+      </div>
+    </main>
+  </div>
+<script src="../js/user-soft.js"></script>
+  <script>
+    // Guest-friendly: no forced login redirect
+    (function waitForUser(retries) {
+      const user = window.biyaheroUser;
+      if (user === undefined && retries > 0) {
+        return setTimeout(() => waitForUser(retries - 1), 80);
+      }
+      const gate = document.getElementById("profile-guest-gate");
+      const content = document.getElementById("profile-content");
+      if (!user) {
+        if (gate) gate.hidden = false;
+        if (content) content.hidden = true;
+        return;
+      }
+      if (gate) gate.hidden = true;
+      if (content) content.hidden = false;
+      populateForm(user);
+    })(25);
+
+    function formatDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso.replace(" ", "T") + (iso.includes("T") ? "" : "Z"));
+      return d.toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
+    }
+
+    function populateForm(user) {
+      document.getElementById("profile-avatar").textContent = user.initials || "??";
+      document.getElementById("profile-name").textContent   = user.fullname || "";
+      document.getElementById("profile-email").textContent  = user.email    || "";
+      document.getElementById("profile-since").textContent  =
+        user.created_at ? "Member since " + formatDate(user.created_at) : "";
+
+      document.getElementById("edit-fullname").value = user.fullname || "";
+      document.getElementById("edit-contact").value  = user.contact  || "";
+      document.getElementById("edit-email").value    = user.email    || "";
+    }
+
+    // Re-populate if user.js fires after the inline script
+    window.addEventListener("biyahero-user-ready", (e) => populateForm(e.detail));
+
+    // ── Form submit ──────────────────────────────────────
+    const form       = document.getElementById("profile-form");
+    const saveBtn    = document.getElementById("save-btn");
+    const feedback   = document.getElementById("profile-feedback");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      feedback.textContent = "";
+      feedback.className = "profile-feedback";
+
+      const newPw     = document.getElementById("edit-new-pw").value;
+      const confirmPw = document.getElementById("edit-confirm-pw").value;
+
+      if (newPw && newPw !== confirmPw) {
+        feedback.textContent = "New passwords do not match.";
+        feedback.className = "profile-feedback profile-feedback--error";
+        return;
+      }
+
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = '<i class="ri-loader-4-line"></i> Saving…';
+
+      try {
+        const res  = await fetch("/api/profile/update", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            fullname:         document.getElementById("edit-fullname").value.trim(),
+            contact:          document.getElementById("edit-contact").value.trim(),
+            current_password: document.getElementById("edit-current-pw").value,
+            new_password:     newPw,
+          }),
+        });
+        const data = await res.json();
+
+        if (data.ok) {
+          feedback.textContent = "Profile updated successfully.";
+          feedback.className = "profile-feedback profile-feedback--ok";
+          // Update identity card live
+          document.getElementById("profile-avatar").textContent = data.initials || "??";
+          document.getElementById("profile-name").textContent   = data.fullname || "";
+          document.querySelectorAll(".user-avatar").forEach(el => el.textContent = data.initials || "??");
+          document.querySelectorAll(".user-name").forEach(el   => el.textContent = data.fullname || "");
+          // Clear password fields
+          document.getElementById("edit-current-pw").value = "";
+          document.getElementById("edit-new-pw").value     = "";
+          document.getElementById("edit-confirm-pw").value = "";
+        } else {
+          feedback.textContent = data.error || "Could not save changes.";
+          feedback.className = "profile-feedback profile-feedback--error";
+        }
+      } catch (_) {
+        feedback.textContent = "Could not connect to the server.";
+        feedback.className = "profile-feedback profile-feedback--error";
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<i class="ri-save-line"></i> Save Changes';
+      }
+    });
+  </script>
+</body>
+</html>

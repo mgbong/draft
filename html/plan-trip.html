@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B1120">
+  <title>Plan a trip | Biyahero</title>
+  <link rel="preconnect" href="https://fonts.cdnfonts.com">
+  <link href="https://fonts.cdnfonts.com/css/mona-sans" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css">
+  <link rel="stylesheet" href="../css/shared.css">
+  <link rel="stylesheet" href="../css/commuter.css">
+  <link rel="stylesheet" href="../api/leaflet/dist/leaflet.css">
+  <link rel="stylesheet" href="../css/route-search.css">
+  <link rel="stylesheet" href="../css/sm-shell.css">
+  <link rel="stylesheet" href="../css/biyahero-theme.css">
+  <link rel="stylesheet" href="../css/plan-trip-page.css">
+</head>
+<body class="sm-body trip-plan-body">
+  <a class="sm-skip trip-skip" href="#main">Skip to route planner</a>
+
+  <div class="sm-page trip-plan-page" id="app-shell">
+    <header class="sm-header site-nav trip-site-header">
+      <a class="sm-logo trip-brand" href="/" aria-label="Biyahero home">
+        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
+        <span>Biyahero</span>
+      </a>
+
+      <details class="trip-nav-menu" open>
+        <summary aria-label="Toggle main navigation">Menu <i class="ri-menu-3-line" aria-hidden="true"></i></summary>
+        <nav class="site-nav-links trip-nav-links" aria-label="Main navigation">
+          <a href="/">Home</a>
+          <a href="plan-trip.html" aria-current="page">Plan a trip</a>
+          <a href="routes.html">Routes</a>
+          <a href="fare-guide.html">Fares</a>
+          <a href="updates.html">Route updates</a>
+          <a href="report.html">Report an issue</a>
+        </nav>
+      </details>
+
+      <div class="site-nav-actions trip-nav-actions">
+        <button type="button" class="sm-iconbtn btn-logout trip-login" aria-label="Log in">
+          <i class="ri-login-box-line" aria-hidden="true"></i><span data-session-action>Log in</span>
+        </button>
+        <a class="site-nav-action trip-plan-cta" href="plan-trip.html">Plan a Trip</a>
+      </div>
+    </header>
+
+    <main class="sm-main trip-main" id="main" tabindex="-1">
+      <section class="trip-intro" aria-labelledby="page-hero-title">
+        <h1 id="page-hero-title">Plan a <span class="trip-intro-accent">trip</span></h1>
+        <p>Find jeepney and bus routes across Metro Cebu.</p>
+      </section>
+
+      <div class="trip-workspace">
+        <section class="trip-commute-panel" aria-labelledby="trip-commute-title">
+          <div class="trip-panel-heading">
+            <div>
+              <h2 class="trip-commute-panel__title" id="trip-commute-title">Where are you going?</h2>
+              <p class="trip-panel-subtitle">Choose two places to compare Cebu jeepney and bus routes.</p>
+            </div>
+            <span class="trip-guest-badge"><i class="ri-user-line" aria-hidden="true"></i> Guest search</span>
+          </div>
+
+          <div id="trip-validation-msg" class="trip-validation-msg" role="alert" aria-live="polite" hidden>
+            <i class="ri-error-warning-line" aria-hidden="true"></i><span></span>
+          </div>
+
+          <form id="trip-search-form" novalidate>
+            <div class="trip-endpoint-layout">
+              <div class="trip-endpoints">
+                <div class="trip-picker-wrap">
+                  <label for="starting-point">Origin</label>
+                  <div class="trip-picker-inner" data-location-picker id="start-picker">
+                    <i class="ri-map-pin-2-line trip-picker-icon" aria-hidden="true"></i>
+                    <input type="text" id="starting-point" data-location-input placeholder="Choose starting point, or click on the map..." autocomplete="off" aria-label="Starting point">
+                    <input type="hidden" id="start-value" data-location-value>
+                    <button type="button" class="trip-inline-action trip-gps-action" data-use-location="start-picker" aria-label="Use current location as starting point" title="Use current location"><i class="ri-crosshair-2-line" aria-hidden="true"></i><span>GPS</span></button>
+                  </div>
+                  <p class="loc-field-error" data-location-error id="start-error" hidden></p>
+                </div>
+
+                <div class="trip-picker-wrap">
+                  <label for="destination">Destination</label>
+                  <div class="trip-picker-inner" data-location-picker id="dest-picker">
+                    <i class="ri-map-pin-line trip-picker-icon" aria-hidden="true"></i>
+                    <input type="text" id="destination" data-location-input placeholder="Choose destination..." autocomplete="off" aria-label="Destination">
+                    <input type="hidden" id="dest-value" data-location-value>
+                    <button type="button" class="trip-inline-action trip-clear-action" id="clear-destination" aria-label="Clear destination" title="Clear destination"><i class="ri-close-line" aria-hidden="true"></i></button>
+                  </div>
+                  <p class="loc-field-error" data-location-error id="dest-error" hidden></p>
+                </div>
+              </div>
+              <button class="swap-btn" id="swap-btn" type="button" aria-label="Swap starting point and destination" title="Swap starting point and destination"><i class="ri-arrow-up-down-line" aria-hidden="true"></i></button>
+            </div>
+
+            <input type="hidden" id="pref-mode" value="">
+            <div class="trip-mode-row">
+              <span class="trip-mode-label">Travel mode</span>
+              <div class="trip-mode-pills" role="group" aria-label="Filter by travel mode">
+                <button type="button" class="trip-mode-pill is-selected" data-modes="" aria-pressed="true">All</button>
+                <button type="button" class="trip-mode-pill" data-modes="jeepney,modern_jeepney" aria-pressed="false">Jeepney</button>
+                <button type="button" class="trip-mode-pill" data-modes="bus" aria-pressed="false">Modern Bus</button>
+              </div>
+            </div>
+
+            <details class="trip-more-options">
+              <summary>More options <i class="ri-arrow-down-s-line" aria-hidden="true"></i></summary>
+              <div class="trip-options-grid">
+                <label class="trip-option-field">
+                  <span>Max transfers</span>
+                  <select id="pref-max-transfers" aria-label="Maximum transfers">
+                    <option value="0">Direct only</option><option value="1">1 transfer</option><option value="2">2 transfers</option><option value="3" selected>3 transfers</option>
+                  </select>
+                </label>
+                <label class="trip-option-field">
+                  <span>Max walking distance</span>
+                  <select id="pref-max-walk" aria-label="Maximum walking distance">
+                    <option value="800">800 m</option><option value="1200">1.2 km</option><option value="1800" selected>1.8 km</option><option value="2500">2.5 km</option>
+                  </select>
+                </label>
+                <label class="trip-option-field">
+                  <span>Sort preference</span>
+                  <select id="route-sort" aria-label="Sort preference">
+                    <option value="fastest" selected>Fastest</option><option value="cheapest">Cheapest</option><option value="fewest_transfers">Fewest transfers</option><option value="shortest_walk">Shortest walk</option>
+                  </select>
+                </label>
+              </div>
+            </details>
+
+            <div class="trip-search-actions">
+              <button class="trip-commute-btn" type="submit" id="find-routes-btn"><i class="ri-search-line" aria-hidden="true"></i> Find Route <i class="ri-arrow-right-line" aria-hidden="true"></i></button>
+              <button type="button" class="trip-clear-all" id="clear-trip">Clear</button>
+            </div>
+          </form>
+          <p class="trip-estimate-note"><i class="ri-information-line" aria-hidden="true"></i> Estimated fare &amp; time. Actual travel may vary.</p>
+        </section>
+
+        <section class="trip-map-wrap" aria-labelledby="map-heading">
+          <div class="trip-map-wrap__header">
+            <div class="trip-map-title-group">
+              <h2 class="trip-map-wrap__title" id="map-heading">Route map</h2>
+              <p class="trip-map-wrap__status" id="trip-map-status" role="status" aria-live="polite">Search places, or pick an endpoint on the map.</p>
+            </div>
+            <div class="trip-map-tools">
+              <label class="trip-pick-target-label" for="map-pick-target">Set</label>
+              <select id="map-pick-target" aria-label="Endpoint to pick on map"><option value="start-picker">Origin</option><option value="dest-picker">Destination</option></select>
+              <button type="button" class="trip-map-pick-toggle" id="map-pick-toggle" aria-pressed="false"><i class="ri-map-pin-add-line" aria-hidden="true"></i> Pick on map</button>
+            </div>
+          </div>
+          <div id="map-pick-banner" class="map-pick-banner" role="status" aria-live="polite" hidden>
+            <span id="map-pick-label">Tap the map to set the selected endpoint.</span>
+            <span class="map-pick-actions">
+              <button type="button" class="map-confirm" id="map-pick-confirm" disabled>Confirm location</button>
+              <button type="button" class="map-cancel" id="map-pick-cancel">Cancel</button>
+            </span>
+          </div>
+          <div class="trip-map-canvas">
+            <div id="trip-map" class="trip-map" role="region" aria-label="Interactive map for routes and endpoint selection"></div>
+            <button type="button" class="trip-fit-button" id="fit-trip" hidden><i class="ri-focus-3-line" aria-hidden="true"></i> Fit trip to map</button>
+          </div>
+          <p class="trip-map-fallback" id="map-fallback">If the map cannot load, route steps remain available below.</p>
+        </section>
+      </div>
+
+      <section class="results-area" tabindex="-1" id="results-area" aria-labelledby="results-heading" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <script src="../js/user-soft.js"></script>
+  <script src="../api/leaflet/dist/leaflet.js"></script>
+  <script src="../js/location-search.js"></script>
+  <script src="../js/plan-trip-map.js"></script>
+</body>
+</html>

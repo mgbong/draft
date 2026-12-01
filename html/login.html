@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log In — Biyahero</title>
+  <link rel="preconnect" href="https://fonts.cdnfonts.com" />
+  <link href="https://fonts.cdnfonts.com/css/mona-sans" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/login.css" />
+  <link rel="stylesheet" href="../css/biyahero-theme.css" />
+</head>
+<body class="lg-body">
+  <a class="lg-skip" href="#login-panel">Skip to log in</a>
+
+  <header class="lg-header site-nav">
+    <a class="lg-brand" href="/" aria-label="Biyahero home">
+      <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
+      Biyahero
+    </a>
+    <nav class="site-nav-links" aria-label="Main navigation">
+        <a href="dashboard.html">Home</a>
+        <a href="plan-trip.html">Plan a Trip</a>
+        <a href="routes.html">Routes</a>
+        <a href="fare-guide.html">Fares</a>
+        <a href="updates.html">Updates</a>
+      </nav>
+    <div class="site-nav-actions">
+      <a class="site-nav-action" href="commuter-signup.html">Sign up</a>
+    </div>
+  </header>
+
+  <main class="lg-main">
+    <section class="lg-panel" id="login-panel" tabindex="-1" aria-labelledby="login-heading">
+      <div class="lg-panel__inner">
+        <div class="auth-intro">
+          <h1>Log in to Biyahero</h1>
+          <p>Use your account to send reports or manage your profile. You can plan trips and check fares as a guest.</p>
+          <a class="lg-btn lg-btn--ghost" href="plan-trip.html">Continue as guest <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
+        </div>
+
+        <div class="lg-card">
+          <h2 class="lg-card__title" id="login-heading">Log in</h2>
+          <p class="lg-card__sub">Enter your email and password.</p>
+
+          <form class="lg-form" id="login-form" novalidate>
+            <div class="lg-field">
+              <label for="login-email">Email</label>
+              <input type="email" id="login-email" name="email"
+                     placeholder="name@example.com" autocomplete="username" required />
+            </div>
+
+            <div class="lg-field">
+              <label for="login-password">Password</label>
+              <div class="lg-input-wrap">
+                <input type="password" id="login-password" name="password"
+                       placeholder="Your password" autocomplete="current-password" required />
+                <button type="button" class="lg-eye" id="toggle-password" aria-label="Show password">
+                  <i class="ri-eye-off-line" id="eye-icon" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
+            <p class="lg-error" id="login-error" role="alert" aria-live="polite"></p>
+
+            <button type="submit" class="lg-btn lg-btn--orange lg-btn--full">Log in</button>
+          </form>
+
+          <p class="lg-card__foot">
+            New here?
+            <a href="commuter-signup.html">Sign up</a>
+            ·
+            <a href="plan-trip.html">Keep planning as Guest</a>
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../js/login-auth.js" defer></script>
+  <script>
+    (function () {
+      const btn = document.getElementById("toggle-password");
+      const input = document.getElementById("login-password");
+      const icon = document.getElementById("eye-icon");
+      btn?.addEventListener("click", () => {
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        icon.className = show ? "ri-eye-line" : "ri-eye-off-line";
+        btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      });
+    })();
+  </script>
+</body>
+</html>

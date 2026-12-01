@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up — Biyahero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="../css/signup.css" />
+  <link rel="stylesheet" href="../css/static-inline.css">
+  <link rel="stylesheet" href="../css/biyahero-theme.css" />
+</head>
+
+<body class="auth-body">
+  <a class="site-skip" href="#signup-main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner site-nav">
+      <a class="brand" href="/" aria-label="Biyahero home">
+        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
+        <span>Biyahero</span>
+      </a>
+      <nav class="site-nav-links" aria-label="Main navigation">
+        <a href="dashboard.html">Home</a>
+        <a href="plan-trip.html">Plan a Trip</a>
+        <a href="routes.html">Routes</a>
+        <a href="fare-guide.html">Fares</a>
+        <a href="updates.html">Updates</a>
+      </nav>
+      <div class="site-nav-actions"><a class="site-nav-action" href="login.html">Log In</a></div>
+    </div>
+  </header>
+
+  <main class="auth-page" id="signup-main" tabindex="-1">
+    <div class="auth-grid">
+      <div class="auth-left">
+
+        <h1 class="auth-headline">
+          <span class="navy">Join Biyahero.</span><br>
+          <span class="green">Plan smarter trips.</span>
+        </h1>
+
+        <p class="auth-desc">
+          Create a free account to submit realtime transport reports and help
+          keep route information accurate for everyone in Cebu.
+        </p>
+
+        <ul class="checklist">
+          <li>
+            <i class="ri-check-line check-icon" aria-hidden="true"></i>
+            Plan trips and check routes — no account needed
+          </li>
+          <li>
+            <i class="ri-check-line check-icon" aria-hidden="true"></i>
+            Submit realtime reports with an account
+          </li>
+        </ul>
+      </div>
+
+      <div class="auth-card">
+        <h2 class="auth-card__title">Create Account</h2>
+        <p class="auth-card__sub">Free for all commuters.</p>
+
+        <div class="role-card-grid">
+          <div class="role-card role-card--commuter">
+            <div class="role-card__icon" aria-hidden="true">
+              <i class="ri-user-line"></i>
+            </div>
+            <div class="role-card__body">
+              <p class="role-card__title">Commuter</p>
+              <p class="role-card__desc">Plan trips, check routes, submit realtime reports</p>
+            </div>
+            <a href="commuter-signup.html" class="btn btn-primary btn-full">Sign up</a>
+          </div>
+        </div>
+
+        <div class="auth-card__divider"></div>
+
+        <p class="auth-card__footer">
+          Already have an account? <a href="login.html">Log in</a>
+        </p>
+      </div>
+    </div>
+  </main>
+
+</body>
+
+</html>

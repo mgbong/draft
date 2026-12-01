@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fare Guide — Biyahero</title>
+  <link rel="preconnect" href="https://fonts.cdnfonts.com" />
+  <link href="https://fonts.cdnfonts.com/css/mona-sans" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css" />
+  <link rel="stylesheet" href="../css/shared.css" />
+  <link rel="stylesheet" href="../css/commuter.css" />
+  <link rel="stylesheet" href="../css/fare-guide.css" />
+  <link rel="stylesheet" href="../css/route-search.css" />
+  <link rel="stylesheet" href="../css/route-info.css" />
+  <link rel="stylesheet" href="../css/sm-shell.css" />
+  <link rel="stylesheet" href="../css/biyahero-theme.css" />
+</head>
+<body class="sm-body">
+  <a class="sm-skip" href="#main">Skip to content</a>
+
+  <div class="sm-page" id="app-shell">
+    <header class="sm-header site-nav">
+      <a class="sm-logo" href="/" aria-label="Biyahero home">
+        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
+        <span>Biyahero</span>
+      </a>
+      <nav class="sm-pillnav site-nav-links" aria-label="Main menu">
+        <a href="dashboard.html" class="sm-pillnav__item">Home</a>
+        <a href="plan-trip.html" class="sm-pillnav__item">Plan a Trip</a>
+        <a href="routes.html" class="sm-pillnav__item">Routes</a>
+        <a href="fare-guide.html" class="sm-pillnav__item is-active" aria-current="page">Fares</a>
+        <a href="updates.html" class="sm-pillnav__item">Updates</a>
+        <a href="report.html" class="sm-pillnav__item">Report issue</a>
+        <template data-account-nav>
+          <a href="commuter-profile.html" class="sm-pillnav__item">Profile</a>
+        </template>
+      </nav>
+      <div class="sm-header__right site-nav-actions">
+        <div class="sm-user user-chip" title="Your account" hidden>
+          <div class="sm-user__avatar user-avatar" aria-hidden="true">??</div>
+          <span class="sm-user__name user-name">Loading…</span>
+        </div>
+        <button type="button" class="sm-iconbtn btn-logout" aria-label="Log in">
+          <i class="ri-login-box-line" aria-hidden="true"></i><span data-session-action>Log in</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="sm-main" id="main" tabindex="-1">
+      <section class="sm-page-hero" aria-labelledby="page-hero-title">
+
+        <div class="sm-page-hero__copy">
+
+          <h1 class="sm-page-hero__title" id="page-hero-title">Fares</h1>
+          <p class="sm-page-hero__sub">Live estimates from real route plans. No account needed.</p>
+        </div>
+      </section>
+
+      <div class="page-body fare-page">
+        <div class="fare-layout">
+          <section class="fare-card fare-estimator" aria-labelledby="fare-estimator-heading">
+            <h2 id="fare-estimator-heading">Estimate a fare</h2>
+            <form id="fare-form">
+              <div class="trip-picker-wrap">
+                <label for="fare-from-input">From</label>
+                <div class="trip-picker-inner" data-location-picker id="fare-from-picker">
+                  <i class="ri-map-pin-2-line trip-picker-icon" aria-hidden="true"></i>
+                  <input type="text" id="fare-from-input" data-location-input placeholder="Search a place…" autocomplete="off" required />
+                  <input type="hidden" data-location-value />
+                </div>
+                <p class="loc-field-error" data-location-error hidden></p>
+              </div>
+              <div class="trip-picker-wrap" style="margin-top:12px;">
+                <label for="fare-to-input">To</label>
+                <div class="trip-picker-inner" data-location-picker id="fare-to-picker">
+                  <i class="ri-flag-line trip-picker-icon" aria-hidden="true"></i>
+                  <input type="text" id="fare-to-input" data-location-input placeholder="Search a place…" autocomplete="off" required />
+                  <input type="hidden" data-location-value />
+                </div>
+                <p class="loc-field-error" data-location-error hidden></p>
+              </div>
+              <div class="fare-field" style="margin-top:12px;">
+                <label for="passenger-type">Passenger type</label>
+                <select id="passenger-type">
+                  <option value="regular" selected>Regular</option>
+                  <option value="student">Student</option>
+                  <option value="senior">Senior citizen</option>
+                  <option value="pwd">PWD</option>
+                </select>
+              </div>
+              <p class="fare-form-error" id="fare-error" role="alert" aria-live="polite"></p>
+              <button class="btn btn-primary fare-calculate" type="submit" id="fare-submit">Calculate Fare</button>
+            </form>
+          </section>
+
+          <div class="fare-results">
+            <section class="fare-total-card" aria-labelledby="fare-total-heading">
+              <span class="fare-total-card__label" id="fare-total-heading">Estimated total</span>
+              <output class="fare-total-card__amount" id="fare-total" aria-live="polite">—</output>
+              <span class="fare-total-card__route" id="fare-route-label">Pick From and To, then Calculate</span>
+            </section>
+            <section class="fare-card fare-comparison" aria-labelledby="fare-breakdown-heading">
+              <h2 id="fare-breakdown-heading">Breakdown</h2>
+              <div id="fare-breakdown" class="ri-muted">Fare per leg will show here.</div>
+              <p id="fare-meta" class="ri-muted"></p>
+              <p>Estimates only. Actual fares may differ.</p>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="../js/user-soft.js"></script>
+  <script src="../js/location-search.js"></script>
+  <script src="../js/fare-guide.js"></script>
+</body>
+</html>
