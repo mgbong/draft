@@ -31,6 +31,8 @@ def init_database():
 
     # Apply schema
     cursor.executescript(schema_sql)
+    from database.role_migrations import apply_role_migrations
+    apply_role_migrations(conn)
     conn.commit()
 
     # Verify tables were created

@@ -42,6 +42,20 @@ python app.py
 
 Then open your browser and go to: **http://127.0.0.1:5000**
 
+## Staff accounts and role access
+
+The app upgrades the SQLite database when it starts. It copies old commuter accounts into the new `users` table as passengers.
+
+Create one local demo account per role:
+
+```
+python database/seed_roles.py
+```
+
+Save the new passwords shown in the terminal. They are random, stored as password hashes, and are not shown again. The system admin opens `/html/system-admin.html`; route admins open `/html/staff-route-desk.html`. Do not use the demo logins for a public server.
+
+The role permissions and API map are in [docs/permissions.md](docs/permissions.md). Run the role checks with `python -m unittest -v test_role_system` and the trip planner checks with `python -X utf8 test_routing.py`.
+
 To stop the app, press `Ctrl + C` in the terminal.
 
 ---

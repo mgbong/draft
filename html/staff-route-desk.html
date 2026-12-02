@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="../css/sm-shell.css" />
   <link rel="stylesheet" href="../css/route-info.css" />
   <link rel="stylesheet" href="../css/biyahero-theme.css" />
+  <link rel="stylesheet" href="../css/biyahero-design.css" />
 </head>
 <body class="sm-body">
   <a class="sm-skip" href="#main">Skip to content</a>
@@ -22,7 +23,7 @@
         <a href="staff-route-desk.html" class="sm-pillnav__item is-active" aria-current="page">Route desk</a>
         <a href="routes.html" class="sm-pillnav__item">Public routes</a>
       </nav>
-      <div class="site-nav-actions"><a class="site-nav-action" href="dashboard.html">Home</a></div>
+      <div class="site-nav-actions"><a class="site-nav-action" href="system-admin.html">System admin</a><a class="site-nav-action" href="dashboard.html">Home</a></div>
     </header>
 
     <main class="sm-main" id="main" tabindex="-1">
@@ -43,7 +44,7 @@
 
           <section class="staff-panel" aria-labelledby="rr-title">
             <h2 id="rr-title">Verified route change</h2>
-            <p class="staff-hint">Use this when the jeep path or stops really change. Admins publish as Verified right away.</p>
+            <p class="staff-hint">Use this for a reviewed path or stop change. Route admin access is checked by the server.</p>
             <form id="rr-form">
               <label>Route code <input id="rr-code" placeholder="01K" required /></label>
               <label>Change type
@@ -110,16 +111,70 @@
             <p id="adv-msg" role="status"></p>
           </section>
 
+          <section class="staff-panel" aria-labelledby="routes-manage-title">
+            <h2 id="routes-manage-title">Routes</h2>
+            <p class="staff-hint">Add a route, or change its details and stops.</p>
+            <form id="route-form">
+              <label>Route code <input id="route-code" maxlength="24" placeholder="01K" required /></label>
+              <label>Route name <input id="route-name" maxlength="120" required /></label>
+              <label>Travel type <select id="route-mode"><option value="jeepney">Jeepney</option><option value="modern_jeepney">Modern jeepney</option><option value="bus">Bus</option></select></label>
+              <label>Start terminal <input id="route-start" maxlength="160" /></label>
+              <label>End terminal <input id="route-end" maxlength="160" /></label>
+              <label>Fare note <input id="route-fare" maxlength="500" /></label>
+              <label>Route notes <textarea id="route-description" maxlength="2000"></textarea></label>
+              <button type="submit" class="sm-btn sm-btn--orange">Add route</button>
+            </form>
+            <p id="route-msg" role="status"></p><div id="route-list"></div>
+          </section>
+
+          <section class="staff-panel" aria-labelledby="stops-manage-title">
+            <h2 id="stops-manage-title">Stops</h2>
+            <form id="stop-form">
+              <label>Stop name <input id="stop-name" maxlength="120" required /></label>
+              <label>Latitude <input id="stop-lat" type="number" min="-90" max="90" step="any" required /></label>
+              <label>Longitude <input id="stop-lng" type="number" min="-180" max="180" step="any" required /></label>
+              <label>City <input id="stop-city" maxlength="80" /></label>
+              <label>Barangay <input id="stop-barangay" maxlength="80" /></label>
+              <label>Nearby landmark <input id="stop-landmark" maxlength="160" /></label>
+              <button type="submit" class="sm-btn sm-btn--orange">Add stop</button>
+            </form>
+            <p id="stop-msg" role="status"></p><div id="stop-list"></div>
+          </section>
+
+          <section class="staff-panel" aria-labelledby="fare-manage-title">
+            <h2 id="fare-manage-title">Fare rules</h2>
+            <p class="staff-hint">Save fare data with its source and check date.</p>
+            <form id="fare-form">
+              <label>Travel type <select id="fare-mode"><option value="jeepney">Jeepney</option><option value="modern_jeepney">Modern jeepney</option><option value="bus">Bus</option></select></label>
+              <label>Fare model <select id="fare-model"><option value="fixed">Fixed fare</option><option value="distance">Distance fare</option></select></label>
+              <label>Fixed fare (₱) <input id="fare-fixed" type="number" min="0" step="0.01" /></label>
+              <label>Base fare (₱) <input id="fare-base" type="number" min="0" step="0.01" /></label>
+              <label>Base distance (km) <input id="fare-distance" type="number" min="0" step="0.1" /></label>
+              <label>Fare per km (₱) <input id="fare-rate" type="number" min="0" step="0.01" /></label>
+              <label>Starts on <input id="fare-from" type="date" required /></label>
+              <label>Source <input id="fare-source" maxlength="200" required /></label>
+              <button type="submit" class="sm-btn sm-btn--orange">Add fare rule</button>
+            </form>
+            <p id="fare-msg" role="status"></p><div id="fare-list"></div>
+          </section>
+
+          <section class="staff-panel" aria-labelledby="update-manage-title">
+            <h2 id="update-manage-title">Published updates</h2>
+            <p class="staff-hint">Edit a title or note, or archive an old update.</p>
+            <div id="update-list">Loading…</div>
+          </section>
+
           <section class="staff-panel" aria-labelledby="rep-title">
             <h2 id="rep-title">Report queue</h2>
             <div class="ri-toolbar">
               <input id="rep-q" placeholder="Search ref / text" />
               <select id="rep-status">
                 <option value="">All statuses</option>
-                <option value="submitted">Submitted</option>
+                <option value="pending">Pending</option>
                 <option value="under_review">Under review</option>
                 <option value="approved">Approved</option>
                 <option value="rejected">Rejected</option>
+                <option value="resolved">Resolved</option>
               </select>
               <button type="button" class="trip-mini-btn" id="rep-reload">Refresh</button>
             </div>
@@ -127,13 +182,6 @@
             <pre id="report-analytics" class="ri-muted"></pre>
           </section>
 
-          <section class="staff-panel">
-            <h2>CSV import preview</h2>
-            <p class="ri-muted">Columns: code,name,mode,stops (pipe-separated)</p>
-            <textarea id="csv-in" rows="5" placeholder="code,name,mode,stops&#10;99Z,Test Line,jeepney,Colon Street|Ayala Center Cebu"></textarea>
-            <button type="button" class="sm-btn sm-btn--glass" id="csv-preview">Preview</button>
-            <pre id="csv-out"></pre>
-          </section>
         </div>
       </div>
     </main>

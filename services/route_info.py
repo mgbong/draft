@@ -91,12 +91,13 @@ def ensure_schema(conn, schema_path: str) -> None:
 
 
 def is_staff(user: dict | None) -> bool:
-    """Only admins can post advisories/reroutes. No operator role in this system."""
-    return bool(user and user.get("role") == "admin")
+    """Route admins, plus system admins with explicit route access."""
+    return bool(user and (user.get("role") == "route_admin" or
+                          (user.get("role") == "system_admin" and user.get("can_manage_routes"))))
 
 
 def is_admin(user: dict | None) -> bool:
-    return bool(user and user.get("role") == "admin")
+    return is_staff(user)
 
 
 def _stale(last_reviewed_at: str | None) -> bool:
@@ -261,6 +262,7 @@ def _route_row(conn, row) -> dict:
         "id":           row["id"],
         "code":         row["code"],
         "name":         row["name"],
+        "description":  row["description"] if "description" in row.keys() else None,
         "mode":         row["mode"],
         "operator":     row["operator_name"],
         "terminals":    {"start": row["terminal_start"], "end": row["terminal_end"]},
@@ -490,7 +492,7 @@ def effective_line_stops(conn, line_code: str, default_stops: list[str]) -> list
 
 
 # ---------------------------------------------------------------------------
-# Staff writes  (operator = draft, admin = publish immediately)
+# Staff writes (route admins publish; all changes are audited)
 # ---------------------------------------------------------------------------
 
 def create_reroute(conn, data: dict, user: dict) -> tuple[dict | None, str | None]:

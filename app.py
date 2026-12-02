@@ -15,6 +15,12 @@ import os
 import sys
 import socket
 import sqlite3
+import secrets
+import json
+import math
+from functools import wraps
+from urllib.parse import urlsplit
+from datetime import date, datetime, timedelta, timezone
 from collections import OrderedDict
 from threading import Lock
 from time import monotonic
@@ -28,13 +34,15 @@ from werkzeug.utils import secure_filename
 # Configuration
 # ---------------------------------------------------------------------------
 BASE_DIR      = os.path.dirname(os.path.abspath(__file__))
-DB_PATH       = os.path.join(BASE_DIR, "database", "biyahero.db")
+DB_PATH       = os.environ.get("BIYAHERO_DB_PATH") or os.path.join(BASE_DIR, "database", "biyahero.db")
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 ALLOWED_EXTS  = {"jpg", "jpeg", "png", "pdf"}
 MAX_FILE_MB   = 10
 
 app = Flask(__name__, static_folder=BASE_DIR)
-app.secret_key = "biyahero-secret-change-in-production"
+app.secret_key = os.environ.get("BIYAHERO_SECRET_KEY") or secrets.token_hex(32)
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                  SESSION_COOKIE_SECURE=os.environ.get("BIYAHERO_HTTPS") == "1")
 app.config["MAX_CONTENT_LENGTH"] = MAX_FILE_MB * 1024 * 1024
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -68,6 +76,8 @@ def ensure_core_schema(conn):
     """Create account tables when the app opens an empty database."""
     with open(CORE_SCHEMA, encoding="utf-8") as schema_file:
         conn.executescript(schema_file.read())
+    from database.role_migrations import apply_role_migrations
+    apply_role_migrations(conn)
 
 
 def allowed_file(filename):
@@ -97,7 +107,78 @@ def get_initials(fullname):
 # Auth helper  — returns the logged-in user dict from session, or None
 # ---------------------------------------------------------------------------
 def current_user():
-    return session.get("user")
+    saved = session.get("user")
+    if not saved:
+        return None
+    db = get_db()
+    row = db.execute("SELECT id,fullname,email,role,can_manage_routes,is_active FROM users WHERE id=?", (saved.get("id"),)).fetchone()
+    db.close()
+    if not row or not row["is_active"]:
+        session.clear()
+        return None
+    user = dict(saved)
+    user.update({k: row[k] for k in ("fullname", "email", "role", "can_manage_routes")})
+    session["user"] = user
+    return user
+
+
+@app.before_request
+def check_same_origin_write():
+    """Block cross-site browser writes that could use a signed-in session."""
+    if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+        return None
+    origin = request.headers.get("Origin")
+    if origin and urlsplit(origin).netloc.lower() != request.host.lower():
+        return jsonify({"ok": False, "error": "Please send this request from Biyahero."}), 403
+    if request.headers.get("Sec-Fetch-Site", "").lower() == "cross-site":
+        return jsonify({"ok": False, "error": "Please send this request from Biyahero."}), 403
+    return None
+
+
+def require_roles(*roles):
+    """Reusable server guard. It checks the live account, not just the page."""
+    def decorate(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            saved = current_user()
+            if not saved:
+                return jsonify({"ok": False, "error": "Please log in."}), 401
+            db = get_db()
+            row = db.execute("SELECT * FROM users WHERE id=?", (saved.get("id"),)).fetchone()
+            db.close()
+            if not row or not row["is_active"]:
+                session.clear()
+                return jsonify({"ok": False, "error": "This account is not active."}), 401
+            user = dict(row)
+            user["initials"] = get_initials(user["fullname"])
+            session["user"] = {k: user[k] for k in ("id", "fullname", "email", "role", "initials", "can_manage_routes")}
+            if user["role"] not in roles:
+                return jsonify({"ok": False, "error": "You do not have access to this action."}), 403
+            request.current_user = user
+            return view(*args, **kwargs)
+        return wrapped
+    return decorate
+
+
+def audit(conn, actor, action, target_entity, target_id=None, before=None, after=None):
+    conn.execute("""INSERT INTO audit_logs(actor_id,actor_role,action,target_entity,target_id,before_summary,after_summary,ip_address)
+        VALUES(?,?,?,?,?,?,?,?)""", (actor["id"], actor["role"], action, target_entity,
+        str(target_id) if target_id is not None else None,
+        json.dumps(before, ensure_ascii=False) if before is not None else None,
+        json.dumps(after, ensure_ascii=False) if after is not None else None,
+        request.remote_addr))
+
+
+def fare_number(value):
+    if isinstance(value, bool) or value is None:
+        raise ValueError("Fare amount is required.")
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as error:
+        raise ValueError("Fare amount must be a number.") from error
+    if not math.isfinite(number) or number < 0:
+        raise ValueError("Fare amounts must be zero or more.")
+    return number
 
 
 # ---------------------------------------------------------------------------
@@ -155,7 +236,7 @@ def commuter_signup():
         try:
             ensure_core_schema(db)
             db.execute(
-                "INSERT INTO commuters (fullname, email, password_hash) VALUES (?, ?, ?)",
+                "INSERT INTO users (fullname, email, password_hash, role) VALUES (?, ?, ?, 'passenger')",
                 (fullname, email, pw_hash)
             )
             db.commit()
@@ -188,7 +269,7 @@ def login():
         try:
             ensure_core_schema(db)
             row = db.execute(
-                "SELECT id, fullname, email, password_hash, created_at FROM commuters WHERE email = ?",
+                "SELECT * FROM users WHERE email = ?",
                 (email,)
             ).fetchone()
         finally:
@@ -197,12 +278,25 @@ def login():
         app.logger.exception("Login database error")
         return jsonify({"ok": False, "error": "Account storage is unavailable. Try again shortly."}), 503
 
-    if row and check_password_hash(row["password_hash"], password):
+    now = datetime.now(timezone.utc).isoformat()
+    if row and row["is_active"] and (not row["locked_until"] or row["locked_until"] < now) and check_password_hash(row["password_hash"], password):
+        db = get_db()
+        db.execute("UPDATE users SET failed_login_count=0, locked_until=NULL WHERE id=?", (row["id"],))
+        db.close()
         user = {"id": row["id"], "fullname": row["fullname"], "email": row["email"],
-                "role": "commuter", "initials": get_initials(row["fullname"]),
+                "role": row["role"], "can_manage_routes": row["can_manage_routes"], "initials": get_initials(row["fullname"]),
                 "created_at": row["created_at"]}
         session["user"] = user
-        return jsonify({"ok": True, "redirect": "/html/dashboard.html", **user})
+        redirect = "/html/system-admin.html" if user["role"] == "system_admin" else ("/html/staff-route-desk.html" if user["role"] == "route_admin" else "/html/dashboard.html")
+        return jsonify({"ok": True, "redirect": redirect, **user})
+
+    if row and row["is_active"]:
+        count = row["failed_login_count"] + 1
+        locked = datetime.now(timezone.utc) + timedelta(minutes=15) if count >= 5 else None
+        db = get_db()
+        db.execute("UPDATE users SET failed_login_count=?, locked_until=? WHERE id=?",
+                   (count, locked.isoformat() if locked else None, row["id"]))
+        db.close()
 
     return jsonify({"ok": False, "error": "Email address or password is incorrect."}), 401
 
@@ -228,7 +322,7 @@ def me():
 
     db  = get_db()
     row = db.execute(
-        "SELECT id, fullname, email, contact, created_at FROM commuters WHERE id = ?",
+        "SELECT id, fullname, email, contact, role, can_manage_routes, created_at FROM users WHERE id = ? AND is_active=1",
         (user["id"],)
     ).fetchone()
     db.close()
@@ -238,7 +332,8 @@ def me():
 
     return jsonify({
         "ok":        True,
-        "role":      "commuter",
+        "role":      row["role"],
+        "can_manage_routes": bool(row["can_manage_routes"]),
         "id":        row["id"],
         "fullname":  row["fullname"],
         "email":     row["email"],
@@ -270,7 +365,7 @@ def profile_update():
         return jsonify({"ok": False, "error": "Full name is required."}), 400
 
     db  = get_db()
-    row = db.execute("SELECT password_hash FROM commuters WHERE id=?", (user["id"],)).fetchone()
+    row = db.execute("SELECT password_hash FROM users WHERE id=?", (user["id"],)).fetchone()
     if not row:
         db.close()
         return jsonify({"ok": False, "error": "User not found."}), 404
@@ -283,12 +378,12 @@ def profile_update():
             db.close()
             return jsonify({"ok": False, "error": "New password must be at least 8 characters."}), 400
         db.execute(
-            "UPDATE commuters SET fullname=?, contact=?, password_hash=?, updated_at=datetime('now') WHERE id=?",
+            "UPDATE users SET fullname=?, contact=?, password_hash=?, updated_at=datetime('now') WHERE id=?",
             (fullname, contact, generate_password_hash(new_password), user["id"])
         )
     else:
         db.execute(
-            "UPDATE commuters SET fullname=?, contact=?, updated_at=datetime('now') WHERE id=?",
+            "UPDATE users SET fullname=?, contact=?, updated_at=datetime('now') WHERE id=?",
             (fullname, contact, user["id"])
         )
 
@@ -708,13 +803,18 @@ def api_updates_bundle():
 def api_staff_create_advisory():
     from services import route_info as ri
     user = current_user()
+    if not user:
+        return jsonify({"ok": False, "error": "Please log in."}), 401
     if not ri.is_staff(user):
-        return jsonify({"ok": False, "error": "Staff login required."}), 403
+        return jsonify({"ok": False, "error": "Route admin access is needed."}), 403
     body = request.get_json(silent=True) or {}
     # Default traffic advisories to a clear non-verified source unless staff sets one
     body.setdefault("source_label", "operator")
     conn = get_db()
     item, err = ri.create_advisory(conn, body, user)
+    if item:
+        audit(conn, user, "route_content_edit", "advisory", item.get("id"), None, {"title": item.get("title"), "status": item.get("status")})
+        conn.commit()
     conn.close()
     if err:
         return jsonify({"ok": False, "error": err}), 400
@@ -726,11 +826,16 @@ def api_staff_create_reroute():
     """Create a verified route change (path/stop detour). Admins publish immediately."""
     from services import route_info as ri
     user = current_user()
+    if not user:
+        return jsonify({"ok": False, "error": "Please log in."}), 401
     if not ri.is_staff(user):
-        return jsonify({"ok": False, "error": "Staff login required."}), 403
+        return jsonify({"ok": False, "error": "Route admin access is needed."}), 403
     body = request.get_json(silent=True) or {}
     conn = get_db()
     item, err = ri.create_reroute(conn, body, user)
+    if item:
+        audit(conn, user, "route_content_edit", "reroute", item.get("id"), None, {"title": item.get("title"), "status": item.get("status")})
+        conn.commit()
     conn.close()
     if err:
         return jsonify({"ok": False, "error": err}), 400
@@ -741,8 +846,10 @@ def api_staff_create_reroute():
 def api_staff_review():
     from services import route_info as ri
     user = current_user()
+    if not user:
+        return jsonify({"ok": False, "error": "Please log in."}), 401
     if not ri.is_admin(user):
-        return jsonify({"ok": False, "error": "Admin only."}), 403
+        return jsonify({"ok": False, "error": "Route admin access is needed."}), 403
     body = request.get_json(silent=True) or {}
     conn = get_db()
     ok, msg = ri.review_entity(
@@ -753,6 +860,10 @@ def api_staff_review():
         user,
         body.get("note") or "",
     )
+    if ok:
+        audit(conn, user, "route_review", body.get("entity_type", "route_content"), body.get("entity_id"), None,
+              {"approved": bool(body.get("approve")), "note": (body.get("note") or "")[:1000]})
+        conn.commit()
     conn.close()
     if not ok:
         return jsonify({"ok": False, "error": msg}), 400
@@ -763,12 +874,326 @@ def api_staff_review():
 def api_staff_queue():
     from services import route_info as ri
     user = current_user()
+    if not user:
+        return jsonify({"ok": False, "error": "Please log in."}), 401
     if not ri.is_staff(user):
-        return jsonify({"ok": False, "error": "Staff login required."}), 403
+        return jsonify({"ok": False, "error": "Route admin access is needed."}), 403
     conn = get_db()
     data = ri.staff_queue(conn)
     conn.close()
     return jsonify({"ok": True, **data, "is_admin": ri.is_admin(user)})
+
+
+def _route_writer():
+    user = current_user()
+    if not user:
+        return None, (jsonify({"ok": False, "error": "Please log in."}), 401)
+    if user.get("role") != "route_admin" and not (user.get("role") == "system_admin" and user.get("can_manage_routes")):
+        return None, (jsonify({"ok": False, "error": "Route admin access is needed."}), 403)
+    return user, None
+
+
+@app.route("/api/staff/routes", methods=["GET", "POST"])
+def api_staff_routes():
+    user, denied = _route_writer()
+    if denied:
+        return denied
+    conn = get_db()
+    if request.method == "GET":
+        rows = conn.execute("""SELECT r.*,
+            (SELECT group_concat(stop_id, ',') FROM (SELECT stop_id FROM ri_route_stops WHERE route_id=r.id ORDER BY stop_order)) AS stop_ids
+            FROM ri_routes r ORDER BY r.code""").fetchall()
+        conn.close()
+        return jsonify({"ok": True, "routes": [dict(row) for row in rows]})
+    body = request.get_json(silent=True) or {}
+    code, name = str(body.get("code") or "").strip().upper()[:24], str(body.get("name") or "").strip()[:120]
+    mode = body.get("mode")
+    if not code or not name or mode not in {"jeepney", "modern_jeepney", "bus"}:
+        conn.close()
+        return jsonify({"ok": False, "error": "Add a route code, name, and valid travel type."}), 400
+    now = __import__("services.route_info", fromlist=["utc_now"]).utc_now()
+    try:
+        cur = conn.execute("""INSERT INTO ri_routes(code,name,mode,operator_name,terminal_start,terminal_end,hours_from,hours_to,frequency_min,fare_reference,status,verified,updated_at,created_at,created_by_role,created_by_name,description)
+          VALUES(?,?,?,?,?,?,?,?,?,?, 'published',1,?,?,?,?,?)""", (code,name,mode,str(body.get("operator_name") or "")[:120],str(body.get("terminal_start") or "")[:160],str(body.get("terminal_end") or "")[:160],str(body.get("hours_from") or "")[:20],str(body.get("hours_to") or "")[:20],body.get("frequency_min"),str(body.get("fare_reference") or "")[:500],now,now,user["role"],user["fullname"],str(body.get("description") or "")[:2000]))
+    except sqlite3.IntegrityError:
+        conn.close()
+        return jsonify({"ok": False, "error": "That route code is already in use."}), 409
+    audit(conn, user, "route_content_edit", "route", cur.lastrowid, None, {"code": code, "name": name, "status": "published"})
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "id": cur.lastrowid}), 201
+
+
+@app.route("/api/staff/routes/<int:route_id>", methods=["PUT", "DELETE"])
+def api_staff_route_detail(route_id):
+    user, denied = _route_writer()
+    if denied:
+        return denied
+    conn = get_db()
+    row = conn.execute("SELECT * FROM ri_routes WHERE id=?", (route_id,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"ok": False, "error": "Route not found."}), 404
+    before = {k: row[k] for k in ("code", "name", "mode", "fare_reference", "status", "description")}
+    if request.method == "DELETE":
+        conn.execute("UPDATE ri_routes SET status='archived',updated_at=datetime('now') WHERE id=?", (route_id,))
+        after = {**before, "status": "archived"}
+    else:
+        body = request.get_json(silent=True) or {}
+        fields = ("name", "mode", "operator_name", "terminal_start", "terminal_end", "hours_from", "hours_to", "frequency_min", "fare_reference", "description")
+        values = {field: body.get(field, row[field]) for field in fields}
+        values["name"] = str(values["name"] or "").strip()[:120]
+        values["description"] = str(values["description"] or "")[:2000]
+        if not values["name"] or values["mode"] not in {"jeepney", "modern_jeepney", "bus"}:
+            conn.close()
+            return jsonify({"ok": False, "error": "Add a route name and valid travel type."}), 400
+        conn.execute("UPDATE ri_routes SET name=?,mode=?,operator_name=?,terminal_start=?,terminal_end=?,hours_from=?,hours_to=?,frequency_min=?,fare_reference=?,description=?,updated_at=datetime('now') WHERE id=?", (*values.values(), route_id))
+        after = {**before, **values}
+    audit(conn, user, "route_content_edit", "route", route_id, before, after)
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "route": after})
+
+
+@app.route("/api/staff/routes/<int:route_id>/stops", methods=["PUT"])
+def api_staff_set_route_stops(route_id):
+    user, denied = _route_writer()
+    if denied:
+        return denied
+    body = request.get_json(silent=True) or {}
+    stop_ids = body.get("stop_ids")
+    if not isinstance(stop_ids, list) or len(stop_ids) > 100:
+        return jsonify({"ok": False, "error": "Send a list of up to 100 stop ids."}), 400
+    try:
+        stop_ids = [int(value) for value in stop_ids]
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "Stop ids must be numbers."}), 400
+    if len(set(stop_ids)) != len(stop_ids):
+        return jsonify({"ok": False, "error": "Each stop can appear only once."}), 400
+    conn = get_db()
+    route = conn.execute("SELECT id FROM ri_routes WHERE id=?", (route_id,)).fetchone()
+    available = {r[0] for r in conn.execute("SELECT id FROM ri_stops WHERE id IN (%s)" % (",".join("?" for _ in stop_ids) or "NULL"), stop_ids).fetchall()}
+    if not route or available != set(stop_ids):
+        conn.close()
+        return jsonify({"ok": False, "error": "Choose an existing route and valid stops."}), 400
+    before = [r[0] for r in conn.execute("SELECT stop_id FROM ri_route_stops WHERE route_id=? ORDER BY stop_order", (route_id,)).fetchall()]
+    conn.execute("DELETE FROM ri_route_stops WHERE route_id=?", (route_id,))
+    conn.executemany("INSERT INTO ri_route_stops(route_id,stop_id,stop_order) VALUES(?,?,?)", [(route_id, stop_id, order) for order, stop_id in enumerate(stop_ids, 1)])
+    audit(conn, user, "route_content_edit", "route_stops", route_id, {"stop_ids": before}, {"stop_ids": stop_ids})
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "stop_ids": stop_ids})
+
+
+@app.route("/api/staff/stops", methods=["GET", "POST"])
+def api_staff_create_stop():
+    user, denied = _route_writer()
+    if denied:
+        return denied
+    conn = get_db()
+    if request.method == "GET":
+        rows = conn.execute("SELECT * FROM ri_stops ORDER BY name").fetchall()
+        conn.close()
+        return jsonify({"ok": True, "stops": [dict(row) for row in rows]})
+    body = request.get_json(silent=True) or {}
+    name = str(body.get("name") or "").strip()[:120]
+    try:
+        lat, lng = float(body.get("lat")), float(body.get("lng"))
+    except (TypeError, ValueError):
+        conn.close()
+        return jsonify({"ok": False, "error": "Add a valid map location."}), 400
+    if not name or not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        return jsonify({"ok": False, "error": "Add a stop name and valid map location."}), 400
+    cur = conn.execute("INSERT INTO ri_stops(name,lat,lng,city,barangay,landmark) VALUES(?,?,?,?,?,?)", (name,lat,lng,str(body.get("city") or "")[:80],str(body.get("barangay") or "")[:80],str(body.get("landmark") or "")[:160]))
+    audit(conn, user, "route_content_edit", "stop", cur.lastrowid, None, {"name": name, "lat": lat, "lng": lng})
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "id": cur.lastrowid}), 201
+
+
+@app.route("/api/staff/stops/<int:stop_id>", methods=["PUT", "DELETE"])
+def api_staff_stop_detail(stop_id):
+    user, denied = _route_writer()
+    if denied:
+        return denied
+    conn = get_db()
+    row = conn.execute("SELECT * FROM ri_stops WHERE id=?", (stop_id,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"ok": False, "error": "Stop not found."}), 404
+    before = dict(row)
+    try:
+        if request.method == "DELETE":
+            conn.execute("DELETE FROM ri_stops WHERE id=?", (stop_id,))
+            after = {"deleted": True}
+        else:
+            body = request.get_json(silent=True) or {}
+            name = str(body.get("name", row["name"]) or "").strip()[:120]
+            lat, lng = float(body.get("lat", row["lat"])), float(body.get("lng", row["lng"]))
+            if not name or not (-90 <= lat <= 90 and -180 <= lng <= 180):
+                raise ValueError()
+            city = str(body.get("city", row["city"]) or "")[:80]
+            barangay = str(body.get("barangay", row["barangay"]) or "")[:80]
+            landmark = str(body.get("landmark", row["landmark"]) or "")[:160]
+            conn.execute("UPDATE ri_stops SET name=?,lat=?,lng=?,city=?,barangay=?,landmark=? WHERE id=?", (name,lat,lng,city,barangay,landmark,stop_id))
+            after = {"name":name,"lat":lat,"lng":lng,"city":city,"barangay":barangay,"landmark":landmark}
+    except (ValueError, sqlite3.IntegrityError):
+        conn.close()
+        return jsonify({"ok": False, "error": "Check the stop details. A stop used by a route cannot be removed."}), 400
+    audit(conn, user, "route_content_edit", "stop", stop_id, before, after)
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "stop": after})
+
+
+@app.route("/api/staff/fares", methods=["GET", "POST"])
+def api_staff_create_fare():
+    user, denied = _route_writer()
+    if denied:
+        return denied
+    conn = get_db()
+    if request.method == "GET":
+        rows = conn.execute("SELECT * FROM ri_fare_rules ORDER BY effective_from DESC").fetchall()
+        conn.close()
+        return jsonify({"ok": True, "fares": [dict(row) for row in rows]})
+    body = request.get_json(silent=True) or {}
+    try:
+        mode, model = body.get("mode"), body.get("model")
+        if mode not in {"jeepney", "modern_jeepney", "bus"} or model not in {"fixed", "distance"}:
+            raise ValueError()
+        fare_id = str(body.get("id") or secrets.token_hex(8))[:64]
+        effective_from = str(body.get("effective_from") or "")[:30]
+        effective_to = str(body.get("effective_to") or "").strip()[:30] or None
+        source = str(body.get("source") or "").strip()[:200]
+        verified = str(body.get("verified_at") or "").strip()[:30]
+        if not effective_from or not source or not verified:
+            raise ValueError()
+        date.fromisoformat(effective_from)
+        if effective_to:
+            date.fromisoformat(effective_to)
+            if effective_to < effective_from:
+                raise ValueError()
+        datetime.fromisoformat(verified.replace("Z", "+00:00"))
+        if model == "fixed":
+            fixed_fare = fare_number(body.get("fixed_fare"))
+            base_fare = base_distance = per_km = None
+        else:
+            fixed_fare = None
+            base_fare = fare_number(body.get("base_fare"))
+            base_distance = fare_number(body.get("base_distance_km"))
+            per_km = fare_number(body.get("per_km_rate"))
+        route_id = body.get("route_id")
+        conn.execute("INSERT INTO ri_fare_rules(id,route_id,mode,model,fixed_fare,base_fare,base_distance_km,per_km_rate,effective_from,effective_to,source,verified_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (fare_id,route_id,mode,model,fixed_fare,base_fare,base_distance,per_km,effective_from,effective_to,source,verified))
+    except (ValueError, sqlite3.IntegrityError, sqlite3.OperationalError):
+        conn.close()
+        return jsonify({"ok": False, "error": "Check the fare fields and date range."}), 400
+    audit(conn, user, "fare_edit", "fare_rule", fare_id, None, body)
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "id": fare_id}), 201
+
+
+@app.route("/api/staff/updates", methods=["GET"])
+def api_staff_list_updates():
+    user, denied = _route_writer()
+    if denied:
+        return denied
+    conn = get_db()
+    advisories = [dict(row) for row in conn.execute("SELECT * FROM ri_advisories ORDER BY id DESC LIMIT 300").fetchall()]
+    reroutes = [dict(row) for row in conn.execute("SELECT * FROM ri_reroutes ORDER BY id DESC LIMIT 300").fetchall()]
+    conn.close()
+    return jsonify({"ok": True, "advisories": advisories, "reroutes": reroutes})
+
+
+@app.route("/api/staff/updates/<entity_type>/<int:entity_id>", methods=["PUT", "DELETE"])
+def api_staff_update_detail(entity_type, entity_id):
+    user, denied = _route_writer()
+    if denied:
+        return denied
+    tables = {"advisory": ("ri_advisories", ("advisory_type", "severity", "title", "description", "affected_route_codes", "affected_stops", "starts_at", "ends_at", "status")),
+              "reroute": ("ri_reroutes", ("route_id", "title", "change_type", "description", "affected_stops", "detour_stops_json", "original_stops_json", "starts_at", "ends_at", "until_further_notice", "status"))}
+    if entity_type not in tables:
+        return jsonify({"ok": False, "error": "Choose an advisory or reroute."}), 404
+    table, allowed = tables[entity_type]
+    conn = get_db()
+    row = conn.execute(f"SELECT * FROM {table} WHERE id=?", (entity_id,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"ok": False, "error": "Update not found."}), 404
+    before = dict(row)
+    if request.method == "DELETE":
+        conn.execute(f"UPDATE {table} SET status='archived',updated_at=datetime('now') WHERE id=?", (entity_id,))
+        after = {**before, "status": "archived"}
+    else:
+        body = request.get_json(silent=True) or {}
+        values = {key: body.get(key, row[key]) for key in allowed}
+        if values.get("status") not in {"draft", "published", "archived"}:
+            conn.close()
+            return jsonify({"ok": False, "error": "Choose draft, published, or archived."}), 400
+        for key in ("title", "description", "affected_route_codes", "affected_stops", "detour_stops_json", "original_stops_json"):
+            if key in values and values[key] is not None:
+                values[key] = str(values[key])[:2000]
+        if not str(values.get("title") or "").strip():
+            conn.close()
+            return jsonify({"ok": False, "error": "Add a title."}), 400
+        assignments = ",".join(f"{key}=?" for key in allowed) + ",updated_at=datetime('now')"
+        conn.execute(f"UPDATE {table} SET {assignments} WHERE id=?", (*values.values(), entity_id))
+        after = {**before, **values}
+    audit(conn, user, "route_content_edit", entity_type, entity_id, before, after)
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "update": after})
+
+
+@app.route("/api/staff/fares/<fare_id>", methods=["PUT", "DELETE"])
+def api_staff_fare_detail(fare_id):
+    user, denied = _route_writer()
+    if denied:
+        return denied
+    conn = get_db()
+    row = conn.execute("SELECT * FROM ri_fare_rules WHERE id=?", (fare_id,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"ok": False, "error": "Fare rule not found."}), 404
+    before = dict(row)
+    if request.method == "DELETE":
+        # Close the rule instead of erasing its published history.
+        conn.execute("UPDATE ri_fare_rules SET effective_to=COALESCE(effective_to,CASE WHEN date('now') < effective_from THEN effective_from ELSE date('now') END) WHERE id=?", (fare_id,))
+        after = {**before, "effective_to": row["effective_to"] or "closed today"}
+    else:
+        body = request.get_json(silent=True) or {}
+        names = ("route_id", "mode", "model", "fixed_fare", "base_fare", "base_distance_km", "per_km_rate", "effective_from", "effective_to", "source", "verified_at")
+        values = {name: body.get(name, row[name]) for name in names}
+        values["source"] = str(values["source"] or "").strip()[:200]
+        try:
+            if values["mode"] not in {"jeepney", "modern_jeepney", "bus"} or values["model"] not in {"fixed", "distance"} or not values["source"]:
+                raise ValueError()
+            if values["model"] == "fixed":
+                values["fixed_fare"] = fare_number(values["fixed_fare"])
+                values["base_fare"] = values["base_distance_km"] = values["per_km_rate"] = None
+            else:
+                values["fixed_fare"] = None
+                values["base_fare"] = fare_number(values["base_fare"])
+                values["base_distance_km"] = fare_number(values["base_distance_km"])
+                values["per_km_rate"] = fare_number(values["per_km_rate"])
+            values["effective_from"] = str(values["effective_from"] or "")[:30]
+            values["effective_to"] = str(values["effective_to"] or "").strip()[:30] or None
+            values["verified_at"] = str(values["verified_at"] or "").strip()[:30]
+            date.fromisoformat(values["effective_from"])
+            if values["effective_to"]:
+                date.fromisoformat(values["effective_to"])
+                if values["effective_to"] < values["effective_from"]:
+                    raise ValueError()
+            datetime.fromisoformat(values["verified_at"].replace("Z", "+00:00"))
+            conn.execute("UPDATE ri_fare_rules SET route_id=?,mode=?,model=?,fixed_fare=?,base_fare=?,base_distance_km=?,per_km_rate=?,effective_from=?,effective_to=?,source=?,verified_at=? WHERE id=?", (*values.values(), fare_id))
+        except (ValueError, sqlite3.IntegrityError):
+            conn.close()
+            return jsonify({"ok": False, "error": "Check the fare fields and date range."}), 400
+        after = values
+    audit(conn, user, "fare_edit", "fare_rule", fare_id, before, after)
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "fare": after})
 
 
 
@@ -873,14 +1298,27 @@ def api_reports_status(report_id):
         return jsonify({"ok": False, "error": "Please log in."}), 401
     body = request.get_json(silent=True) or {}
     conn = get_db()
+    from services import route_info as ri
+    if not ri.is_staff(user):
+        conn.close()
+        return jsonify({"ok": False, "error": "Route admin access is needed."}), 403
+    before = conn.execute("SELECT status FROM ur_reports WHERE id=?", (report_id,)).fetchone()
     item, err = ur.transition(
         conn, report_id, body.get("status"), user,
         note=body.get("note") or "",
         duplicate_of=body.get("duplicate_of"),
     )
-    conn.close()
     if err:
+        conn.close()
         return jsonify({"ok": False, "error": err}), 400
+    if before:
+        stamp = __import__("services.route_info", fromlist=["utc_now"]).utc_now()
+        conn.execute("UPDATE ur_reports SET reviewer_id=?,reviewed_at=?,review_notes=? WHERE id=?",
+                     (user["id"], stamp, (body.get("note") or "")[:1000], report_id))
+        audit(conn, user, "report_review", "report", report_id, {"status": before["status"]},
+              {"status": body.get("status"), "notes": (body.get("note") or "")[:1000]})
+        conn.commit()
+    conn.close()
     return jsonify({"ok": True, "report": item})
 
 
@@ -892,8 +1330,10 @@ def api_staff_reports():
     from services import reports as ur
     from services import route_info as ri
     user = current_user()
+    if not user:
+        return jsonify({"ok": False, "error": "Please log in."}), 401
     if not ri.is_staff(user):
-        return jsonify({"ok": False, "error": "Staff login required."}), 403
+        return jsonify({"ok": False, "error": "Route admin access is needed."}), 403
     filters = {
         "status": request.args.get("status"),
         "category": request.args.get("category"),
@@ -906,6 +1346,176 @@ def api_staff_reports():
     stats = ur.analytics(conn)
     conn.close()
     return jsonify({"ok": True, "reports": items, "analytics": stats})
+
+
+@app.route("/api/staff/reports/<int:report_id>/review", methods=["POST"])
+def api_staff_review_report(report_id):
+    from services import reports as ur
+    user = current_user()
+    if not user:
+        return jsonify({"ok": False, "error": "Please log in."}), 401
+    if user.get("role") != "route_admin" and not (user.get("role") == "system_admin" and user.get("can_manage_routes")):
+        return jsonify({"ok": False, "error": "Route admin access is needed."}), 403
+    body = request.get_json(silent=True) or {}
+    status = body.get("status")
+    note = (body.get("review_notes") or "").strip()[:1000]
+    if status not in {"under_review", "approved", "rejected", "resolved"}:
+        return jsonify({"ok": False, "error": "Choose a valid review action."}), 400
+    if status in {"approved", "rejected", "resolved"} and len(note) < 3:
+        return jsonify({"ok": False, "error": "Add a short review note."}), 400
+    conn = get_db()
+    before = conn.execute("SELECT id,status FROM ur_reports WHERE id=?", (report_id,)).fetchone()
+    if not before:
+        conn.close()
+        return jsonify({"ok": False, "error": "Report not found."}), 404
+    item, err = ur.transition(conn, report_id, status, user, note=note)
+    if err:
+        conn.close()
+        return jsonify({"ok": False, "error": err}), 400
+    if before:
+        stamp = __import__("services.route_info", fromlist=["utc_now"]).utc_now()
+        conn.execute("UPDATE ur_reports SET reviewer_id=?,reviewed_at=?,review_notes=? WHERE id=?",
+                     (user["id"], stamp, note, report_id))
+        audit(conn, user, "report_review", "report", report_id, {"status": before["status"]},
+              {"status": status, "notes": note})
+        conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "report": item})
+
+
+@app.route("/api/admin/users", methods=["GET"])
+@require_roles("system_admin")
+def api_admin_users():
+    user = current_user()
+    if not user:
+        return jsonify({"ok": False, "error": "Please log in."}), 401
+    if user.get("role") != "system_admin":
+        return jsonify({"ok": False, "error": "System admin access is needed."}), 403
+    conn = get_db()
+    rows = conn.execute("SELECT id,fullname,email,contact,role,is_active,can_manage_routes,created_at FROM users ORDER BY id").fetchall()
+    conn.close()
+    return jsonify({"ok": True, "users": [dict(row) for row in rows]})
+
+
+@app.route("/api/admin/users/<int:user_id>", methods=["PATCH"])
+@require_roles("system_admin")
+def api_admin_update_user(user_id):
+    actor = current_user()
+    if not actor:
+        return jsonify({"ok": False, "error": "Please log in."}), 401
+    if actor.get("role") != "system_admin":
+        return jsonify({"ok": False, "error": "System admin access is needed."}), 403
+    body = request.get_json(silent=True) or {}
+    conn = get_db()
+    conn.execute("BEGIN IMMEDIATE")
+    row = conn.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"ok": False, "error": "User not found."}), 404
+    before = {k: row[k] for k in ("role", "is_active", "can_manage_routes")}
+    role = body.get("role", row["role"])
+    active = body.get("is_active", row["is_active"])
+    grant = body.get("can_manage_routes", row["can_manage_routes"])
+    if role not in {"passenger", "route_admin", "system_admin"} or active not in (0, 1, False, True) or grant not in (0, 1, False, True):
+        conn.close()
+        return jsonify({"ok": False, "error": "Choose a valid role or account setting."}), 400
+    if grant and role != "system_admin":
+        conn.close()
+        return jsonify({"ok": False, "error": "Route access grants are only for system admins."}), 400
+    if user_id == actor["id"] and role != row["role"]:
+        conn.close()
+        return jsonify({"ok": False, "error": "You cannot change your own role."}), 400
+    if row["role"] == "system_admin" and (role != "system_admin" or not active):
+        count = conn.execute("SELECT COUNT(*) FROM users WHERE role='system_admin' AND is_active=1").fetchone()[0]
+        if count <= 1:
+            conn.close()
+            return jsonify({"ok": False, "error": "Keep at least one active system admin."}), 400
+    after = {"role": role, "is_active": int(bool(active)), "can_manage_routes": int(bool(grant))}
+    conn.execute("UPDATE users SET role=?,is_active=?,can_manage_routes=?,updated_at=datetime('now') WHERE id=?",
+                 (role, after["is_active"], after["can_manage_routes"], user_id))
+    action = "role_change" if role != row["role"] else ("account_status" if active != row["is_active"] else "permissions_change")
+    audit(conn, actor, action, "user", user_id, before, after)
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "user": {"id": user_id, **after}})
+
+
+@app.route("/api/admin/settings", methods=["GET", "PUT"])
+@require_roles("system_admin")
+def api_admin_settings():
+    actor = current_user()
+    if not actor:
+        return jsonify({"ok": False, "error": "Please log in."}), 401
+    if actor.get("role") != "system_admin":
+        return jsonify({"ok": False, "error": "System admin access is needed."}), 403
+    conn = get_db()
+    if request.method == "GET":
+        rows = conn.execute("SELECT setting_key,setting_value,updated_at FROM system_settings ORDER BY setting_key").fetchall()
+        conn.close()
+        return jsonify({"ok": True, "settings": [dict(row) for row in rows]})
+    body = request.get_json(silent=True) or {}
+    key, value = str(body.get("key") or "").strip()[:80], str(body.get("value") or "").strip()[:500]
+    if not key:
+        conn.close()
+        return jsonify({"ok": False, "error": "Setting name is required."}), 400
+    old = conn.execute("SELECT setting_value FROM system_settings WHERE setting_key=?", (key,)).fetchone()
+    conn.execute("INSERT INTO system_settings(setting_key,setting_value,updated_by) VALUES(?,?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_by=excluded.updated_by,updated_at=datetime('now')",
+                 (key, value, actor["id"]))
+    audit(conn, actor, "config_change", "system_setting", key,
+          {"value": old[0]} if old else None, {"value": value})
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/audit-logs", methods=["GET"])
+@require_roles("system_admin")
+def api_admin_audit_logs():
+    actor = current_user()
+    if not actor:
+        return jsonify({"ok": False, "error": "Please log in."}), 401
+    if actor.get("role") != "system_admin":
+        return jsonify({"ok": False, "error": "System admin access is needed."}), 403
+    entity = (request.args.get("entity") or "").strip()[:80]
+    action = (request.args.get("action") or "").strip()[:80]
+    actor_id = (request.args.get("actor_id") or "").strip()
+    start_date = (request.args.get("from") or "").strip()
+    end_date = (request.args.get("to") or "").strip()
+    try:
+        if actor_id:
+            actor_id = int(actor_id)
+            if actor_id < 1:
+                raise ValueError()
+        if start_date:
+            date.fromisoformat(start_date)
+        if end_date:
+            date.fromisoformat(end_date)
+        if start_date and end_date and end_date < start_date:
+            raise ValueError()
+    except ValueError:
+        return jsonify({"ok": False, "error": "Check the audit filters."}), 400
+    where = []
+    params = []
+    if entity:
+        where.append("target_entity=?")
+        params.append(entity)
+    if action:
+        where.append("action=?")
+        params.append(action)
+    if actor_id:
+        where.append("actor_id=?")
+        params.append(actor_id)
+    if start_date:
+        where.append("substr(created_at,1,10)>=?")
+        params.append(start_date)
+    if end_date:
+        where.append("substr(created_at,1,10)<=?")
+        params.append(end_date)
+    clause = " WHERE " + " AND ".join(where) if where else ""
+    conn = get_db()
+    rows = conn.execute(f"SELECT * FROM audit_logs{clause} ORDER BY id DESC LIMIT 200", params).fetchall()
+    conn.close()
+    return jsonify({"ok": True, "logs": [dict(row) for row in rows]})
 
 
 
@@ -926,15 +1536,15 @@ if __name__ == "__main__":
             local_ip = socket.gethostbyname(socket.gethostname())
         except Exception:
             local_ip = "<your-ip>"
-        print(f"  Local:   http://127.0.0.1:8080")
-        print(f"  Network: http://{local_ip}:8080")
+        print(f"  Local:   http://127.0.0.1:5000")
+        print(f"  Network: http://{local_ip}:5000")
         print("\n  Other devices on the same Wi-Fi can use the Network URL.")
     else:
-        print(f"  Open:    http://127.0.0.1:8080")
+        print(f"  Open:    http://127.0.0.1:5000")
         print("\n  Tip: run  python app.py --host  to share with other devices.")
     print("=" * 50)
     print("  Do NOT open HTML files with Live Server — use the URL above.")
     print("=" * 50 + "\n")
 
-    app.run(debug=False, host=host, port=8080)
+    app.run(debug=False, host=host, port=5000)
 80

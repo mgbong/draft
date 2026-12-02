@@ -162,8 +162,8 @@ CREATE TABLE IF NOT EXISTS ur_reports (
 
     -- Who submitted (must be a logged-in user)
     reporter_type        TEXT    NOT NULL DEFAULT 'registered',  -- registered | guest (future)
-    user_role            TEXT    NOT NULL,         -- commuter | driver | operator
-    user_id              INTEGER NOT NULL,         -- FK to commuters / drivers / operators
+    user_role            TEXT    NOT NULL CHECK (user_role IN ('passenger','route_admin','system_admin')),
+    user_id              INTEGER NOT NULL,         -- account id
     user_name            TEXT,                     -- denormalized fullname at submit time
 
     -- What they reported
@@ -177,12 +177,15 @@ CREATE TABLE IF NOT EXISTS ur_reports (
     observed_at          TEXT,
 
     -- Workflow
-    status               TEXT    NOT NULL DEFAULT 'submitted',
+    status               TEXT    NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','under_review','approved','rejected','resolved')),
     duplicate_of         INTEGER,                  -- id of original if duplicate
 
     created_at           TEXT    NOT NULL,
     updated_at           TEXT    NOT NULL,
-    withdrawn            INTEGER NOT NULL DEFAULT 0
+    withdrawn            INTEGER NOT NULL DEFAULT 0,
+    reviewer_id          INTEGER,
+    reviewed_at          TEXT,
+    review_notes          TEXT
 );
 
 

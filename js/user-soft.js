@@ -8,7 +8,7 @@
 
 (async function () {
   let user = null;
-  let confirmedCommuter = false;
+  let signedIn = false;
 
   try {
     const res = await fetch("/api/me", { credentials: "same-origin" });
@@ -16,7 +16,7 @@
       const data = await res.json();
       if (data.ok) {
         user = data;
-        confirmedCommuter = data.role === "commuter";
+        signedIn = ["passenger", "route_admin", "system_admin"].includes(data.role);
         sessionStorage.setItem("biyahero_user", JSON.stringify(user));
       }
     } else {
@@ -33,12 +33,29 @@
     }
   }
 
-  if (confirmedCommuter) {
+  signedIn = Boolean(user && ["passenger", "route_admin", "system_admin"].includes(user.role));
+
+  if (signedIn) {
     document.querySelectorAll(".sm-user[hidden]").forEach((chip) => {
       chip.hidden = false;
     });
     document.querySelectorAll("template[data-account-nav]").forEach((template) => {
-      template.replaceWith(template.content.cloneNode(true));
+      const links = template.content.cloneNode(true);
+      const accountLink = links.querySelector("a");
+      if (user.role === "route_admin") {
+        accountLink.href = "staff-route-desk.html";
+        accountLink.textContent = "Route desk";
+      } else if (user.role === "system_admin") {
+        accountLink.href = "system-admin.html";
+        accountLink.textContent = "System admin";
+        if (user.can_manage_routes) {
+          const routeLink = accountLink.cloneNode(true);
+          routeLink.href = "staff-route-desk.html";
+          routeLink.textContent = "Route desk";
+          links.append(routeLink);
+        }
+      }
+      template.replaceWith(links);
     });
   }
 
@@ -67,7 +84,7 @@
   document.querySelectorAll(".btn-logout").forEach((btn) => {
     const label = btn.querySelector("[data-session-action]") ||
       (btn.matches("[data-session-action]") ? btn : null);
-    if (!confirmedCommuter) {
+    if (!signedIn) {
       btn.setAttribute("aria-label", "Log in");
       btn.title = "Log in to your account";
       const icon = btn.querySelector("i");

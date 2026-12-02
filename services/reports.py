@@ -4,8 +4,7 @@ User Reports — service layer
 Public transportation realtime reports for Biyahero.
 
 Who can submit:
-  - Registered users (commuter / driver / operator) — user_id is their
-    real DB id. Identity is verified via session.
+  - Passengers — user_id is their real DB id. Identity is verified via session.
   - Guests CANNOT submit. The API returns 401 with login_required=True
     so the front end can prompt Log in / Sign up.
 
@@ -24,7 +23,7 @@ import re
 from datetime import datetime, timezone, timedelta
 from typing import Any
 
-from services.route_info import utc_now, is_staff, is_admin
+from services.route_info import utc_now, is_staff
 
 # ---------------------------------------------------------------------------
 # Report categories
@@ -38,21 +37,13 @@ CATEGORIES = {
     "other":             "Other route-related concern",
 }
 
-# Status flow:
-#   submitted → under_review → approved → implemented
-#                            → needs_more_info → under_review
-#                            → rejected
-#   any active status → withdrawn (by owner only)
-#   any active status → duplicate (by staff only)
+# Report statuses follow the reviewed route_admin workflow.
 TRANSITIONS = {
-    "submitted":       {"under_review", "rejected", "duplicate", "withdrawn"},
-    "under_review":    {"needs_more_info", "approved", "rejected", "duplicate"},
-    "needs_more_info": {"under_review", "withdrawn", "rejected"},
-    "approved":        {"implemented", "rejected"},
-    "implemented":     set(),
+    "pending":         {"under_review", "rejected"},
+    "under_review":    {"approved", "rejected", "resolved"},
+    "approved":        {"resolved"},
     "rejected":        set(),
-    "duplicate":       set(),
-    "withdrawn":       set(),
+    "resolved":        set(),
 }
 
 DAILY_LIMIT     = 5
@@ -95,7 +86,7 @@ def find_similar(conn, category: str, route_code: str | None, description: str) 
     q      = """SELECT id, ref_code, category, route_code, status, created_at, description
                 FROM ur_reports
                 WHERE withdrawn=0
-                  AND status NOT IN ('rejected', 'withdrawn', 'implemented')
+                  AND status NOT IN ('rejected', 'resolved')
                   AND category=?"""
     params: list[Any] = [category]
     if route_code:
@@ -147,9 +138,9 @@ def create_report(
 
     Returns (report_dict, None) on success or (None, error_string) on failure.
     """
-    # Only registered commuters may submit
-    if user.get("role") != "commuter":
-        return None, "Please log in as a commuter to send a report."
+    # Only signed-in passengers may submit.
+    if user.get("role") != "passenger":
+        return None, "Please log in as a passenger to send a report."
 
     category = data.get("category")
     if category not in CATEGORIES:
@@ -197,14 +188,14 @@ def create_report(
             user["id"],
             user.get("fullname"),
             category,
-            data.get("route_code"),
-            data.get("stop_name"),
+            _sanitize(data.get("route_code", ""), 40) or None,
+            _sanitize(data.get("stop_name", ""), 120) or None,
             description,
             _sanitize(data.get("suggested_correction", ""), 1000) or None,
             data.get("lat"),
             data.get("lng"),
             data.get("observed_at") or now,
-            "submitted",
+            "pending",
             None,
             now,
             now,
@@ -217,7 +208,7 @@ def create_report(
         """INSERT INTO ur_status_history
            (report_id, from_status, to_status, actor_role, actor_id, actor_name, note, created_at)
            VALUES (?,?,?,?,?,?,?,?)""",
-        (rid, None, "submitted", user["role"], user["id"], user.get("fullname"), "Submitted by user", now),
+        (rid, None, "pending", user["role"], user["id"], user.get("fullname"), "Submitted by user", now),
     )
 
     conn.commit()
@@ -225,7 +216,7 @@ def create_report(
     return {
         "id":       rid,
         "ref_code": ref,
-        "status":   "submitted",
+        "status":   "pending",
         "similar":  similar,
         "message":  f"Thanks! Your report number is {ref}.",
     }, None
@@ -316,32 +307,22 @@ def transition(
     if not row:
         return None, "Report not found."
 
-    is_owner = row["user_role"] == user.get("role") and row["user_id"] == user.get("id")
-
-    if to_status == "withdrawn":
-        if not is_owner:
-            return None, "Only you can withdraw your own report."
-        if row["status"] not in ("submitted", "needs_more_info", "under_review"):
-            return None, "This report can no longer be withdrawn."
-    elif not is_staff(user):
+    if not is_staff(user):
         return None, "Staff login required to change report status."
 
     allowed = TRANSITIONS.get(row["status"], set())
     if to_status not in allowed:
         return None, f"Cannot move from '{row['status']}' to '{to_status}'."
 
-    if to_status == "rejected" and not (note or "").strip():
-        return None, "A reject reason is required."
-
-    if to_status == "duplicate" and not duplicate_of:
-        return None, "Link the original report id when marking as duplicate."
+    if to_status in {"approved", "rejected", "resolved"} and len((note or "").strip()) < 3:
+        return None, "A short review note is required."
 
     now = utc_now()
     conn.execute(
         """UPDATE ur_reports
-           SET status=?, updated_at=?, duplicate_of=COALESCE(?, duplicate_of), withdrawn=?
+           SET status=?, updated_at=?, duplicate_of=COALESCE(?, duplicate_of), withdrawn=0
            WHERE id=?""",
-        (to_status, now, duplicate_of, 1 if to_status == "withdrawn" else 0, report_id),
+        (to_status, now, duplicate_of, report_id),
     )
     conn.execute(
         """INSERT INTO ur_status_history
@@ -407,6 +388,9 @@ def _serialize(conn, row, include_internal: bool) -> dict:
         "lng":                  row["lng"],
         "observed_at":          row["observed_at"],
         "status":               row["status"],
+        "reviewer_id":          row["reviewer_id"],
+        "reviewed_at":           row["reviewed_at"],
+        "review_notes":          row["review_notes"],
         "duplicate_of":         row["duplicate_of"],
         "created_at":           row["created_at"],
         "updated_at":           row["updated_at"],
