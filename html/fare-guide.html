@@ -16,31 +16,19 @@
   <link rel="stylesheet" href="../css/biyahero-design.css" />
   <link rel="stylesheet" href="../css/index.css" />
   <link rel="stylesheet" href="../css/fare-guide.css" />
+{% if commuter_nav %}
+  <link rel="stylesheet" href="../css/report-page.css">
+  <link rel="stylesheet" href="../css/commuter-dashboard.css">
+{% endif %}
 </head>
-<body class="sm-body">
+<body class="sm-body{% if commuter_nav %} commuter-dashboard{% endif %}">
   <a class="sm-skip" href="#main">Skip to content</a>
 
-  <header class="site-header landing-header">
-    <div class="header-inner landing-nav">
-      <a class="brand" href="/" aria-label="Biyahero home">
-        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
-        <span>Biyahero</span>
-      </a>
-
-      <nav class="site-nav-links landing-nav-links" aria-label="Main navigation">
-        <a href="/">Home</a>
-        <a href="plan-trip.html">Plan a trip</a>
-        <a href="fare-guide.html" aria-current="page">Fares</a>
-        <a href="updates.html">Updates</a>
-        <a href="report.html">Report an issue</a>
-      </nav>
-
-      <div class="landing-nav-actions">
-        <a class="landing-login btn-logout" href="login.html" aria-label="Log in"><span data-session-action>Log in</span></a>
-        <a class="site-nav-action landing-plan" href="plan-trip.html">Plan a Trip</a>
-      </div>
-    </div>
-  </header>
+  {% if commuter_nav %}
+      {% include "html/partials/commuter-header.html" %}
+    {% else %}
+    {% include "html/partials/guest-header.html" %}
+    {% endif %}
 
   <main class="sm-main fare-main" id="main" tabindex="-1">
     <div class="fare-page">
@@ -152,25 +140,25 @@
                 <thead>
                   <tr>
                     <th scope="col">Vehicle type</th>
-                    <th scope="col">Base (first 4 km)</th>
+                    <th scope="col">Base fare</th>
                     <th scope="col">Succeeding fare</th>
                     <th scope="col">Discount</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
+                  <tr data-fare-reference="jeepney">
                     <th scope="row">Traditional Jeepney</th>
                     <td>₱13.00</td>
                     <td>+₱1.80 / km</td>
                     <td>20% with valid ID</td>
                   </tr>
-                  <tr>
+                  <tr data-fare-reference="modern_jeepney">
                     <th scope="row">Modern Jeepney</th>
                     <td>₱15.00</td>
                     <td>+₱1.80 / km + ₱2 AC</td>
                     <td>20% with valid ID</td>
                   </tr>
-                  <tr>
+                  <tr data-fare-reference="bus">
                     <th scope="row">City / Provincial Bus</th>
                     <td>₱15.00</td>
                     <td>+₱2.00 / km + ₱3 AC</td>
@@ -179,6 +167,7 @@
                 </tbody>
               </table>
             </div>
+            <p id="active-fare-sources" class="fare-meta" role="status"></p>
             <p class="fare-disclaimer">Estimates only. Fare rules can change; confirm the current fare with your operator.</p>
           </section>
         </div>

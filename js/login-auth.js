@@ -40,7 +40,7 @@ loginForm?.addEventListener("submit", async (event) => {
   const password = loginPassword.value;
 
   if (!email || !password) {
-    setError("Please enter your email and password.");
+    setError("Enter your email or username and password.");
     return;
   }
 
@@ -63,8 +63,11 @@ loginForm?.addEventListener("submit", async (event) => {
       // Honor ?next= (reports / save-route) and Plan Trip from/to/save query
       const params = new URLSearchParams(window.location.search);
       const next = params.get("next");
-      if (next && next.startsWith("/") && !next.startsWith("//")) {
-        window.location.href = next;
+      const returnTo = next?.startsWith("/") ? new URL(next, window.location.origin) : null;
+      if (data.role !== "passenger") {
+        window.location.href = data.redirect;
+      } else if (returnTo?.origin === window.location.origin) {
+        window.location.href = returnTo.href;
       } else if (params.get("from") || params.get("to") || params.get("save")) {
         const q = new URLSearchParams();
         ["from", "to", "save"].forEach((k) => {

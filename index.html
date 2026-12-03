@@ -16,27 +16,7 @@
 <body class="landing-body">
   <a class="site-skip landing-skip" href="#home">Skip to main content</a>
 
-  <header class="site-header landing-header">
-    <div class="header-inner site-nav landing-nav">
-      <a class="brand" href="/" aria-label="Biyahero home">
-        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
-        <span>Biyahero</span>
-      </a>
-
-      <nav class="site-nav-links landing-nav-links" aria-label="Main navigation">
-        <a href="/" aria-current="page">Home</a>
-        <a href="html/plan-trip.html">Plan a trip</a>
-        <a href="html/fare-guide.html">Fares</a>
-        <a href="html/updates.html">Updates</a>
-        <a href="html/report.html">Report an issue</a>
-      </nav>
-
-      <div class="site-nav-actions landing-nav-actions">
-        <a class="landing-login" href="html/login.html">Log in</a>
-        <a class="site-nav-action landing-plan" href="html/plan-trip.html">Plan a Trip</a>
-      </div>
-    </div>
-  </header>
+  {% include "html/partials/guest-header.html" %}
 
   <main id="home" class="landing-main" tabindex="-1">
     <section class="landing-stage" aria-labelledby="hero-title">

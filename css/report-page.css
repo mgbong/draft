@@ -18,7 +18,7 @@ html:has(.report-body) { min-width: 0; scroll-behavior: auto; }
 .report-page h2 { font-size: clamp(1.375rem, 1.65vw, 1.875rem); font-weight: 800; }
 .report-page h3 { font-size: 1em; font-weight: 800; }
 .report-page p { color: var(--biyahero-text-secondary); }
-.report-body .report-page :is(button, input, textarea) { font-family: inherit; font-size: inherit; line-height: inherit; }
+.report-page :is(.report-compose, .report-layout) :is(button, input, textarea) { font-family: inherit; font-size: inherit; line-height: inherit; }
 
 .report-hero { margin-bottom: clamp(24px, 2.4vw, 44px); }
 .report-hero h1 { font-size: clamp(2.25rem, 3.5vw, 4rem); font-weight: 800; letter-spacing: -.045em; }
@@ -175,7 +175,7 @@ html:has(.report-body) { min-width: 0; scroll-behavior: auto; }
   color: var(--biyahero-text-secondary);
   font-size: .87em;
 }
-.report-body .report-page :is(input:not([type="radio"]), textarea) {
+.report-page .report-compose :is(input:not([type="radio"]), textarea) {
   display: block;
   width: 100%;
   min-width: 0;
@@ -186,7 +186,7 @@ html:has(.report-body) { min-width: 0; scroll-behavior: auto; }
   background: var(--report-inset);
   color: var(--biyahero-text-primary);
 }
-.report-body .report-page :is(input, textarea)::placeholder { color: var(--biyahero-text-secondary); opacity: .82; }
+.report-page .report-compose :is(input, textarea)::placeholder { color: var(--biyahero-text-secondary); opacity: .82; }
 .report-page textarea { min-height: 8em; resize: vertical; }
 .report-quick, .report-draft { margin-top: .65em; }
 .report-draft { font-variant-numeric: tabular-nums; }

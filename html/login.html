@@ -42,12 +42,12 @@
 
         <div class="lg-card">
           <h2 class="lg-card__title" id="login-heading">Log in</h2>
-          <p class="lg-card__sub">Enter your email and password.</p>
+          <p class="lg-card__sub">Enter your email or username and password.</p>
 
-          <form class="lg-form" id="login-form" novalidate>
+          <form class="lg-form" id="login-form" action="/api/login" method="post" novalidate>
             <div class="lg-field">
-              <label for="login-email">Email</label>
-              <input type="email" id="login-email" name="email"
+              <label for="login-email">Email or username</label>
+              <input type="text" id="login-email" name="email"
                      placeholder="name@example.com" autocomplete="username" required />
             </div>
 

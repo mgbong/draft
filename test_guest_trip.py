@@ -13,7 +13,8 @@ class GuestTripTest(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
-        for path in ("app.py", "database/route_info_schema.sql", "html/plan-trip.html"):
+        for path in ("app.py", "database/schema.sql", "database/route_info_schema.sql",
+                     "html/plan-trip.html", "html/partials/guest-header.html"):
             destination = root / path
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(workspace / path, destination)
@@ -95,12 +96,12 @@ class GuestTripTest(unittest.TestCase):
         results = self.client.get("/api/locations", query_string={"q": name}).get_json()["results"]
         return next(place for place in results if place["name"] == name)
 
-    def test_five_city_coverage_and_mode_comparisons(self):
+    def test_corridor_coverage_and_mode_comparisons(self):
         places = self.client.get("/api/locations?limit=30").get_json()["results"]
         self.assertEqual({place["city"] for place in places}, {
-            "Cebu City", "Mandaue City", "Lapu-Lapu City", "Talisay City", "Minglanilla",
+            "Cebu City", "Mandaue City", "City of Naga", "San Fernando", "Talisay City", "Minglanilla",
         })
-        self.assertEqual(self.client.get("/api/locations?q=Naga").get_json()["results"], [])
+        self.assertEqual(self.find("City of Naga Proper")["city"], "City of Naga")
         # Cordova sits next to Lapu-Lapu. Nearby stops must not expand the city boundary.
         outside = {"name": "Cordova", "lat": 10.2511, "lng": 123.9499}
         response = self.client.get("/api/geocode/reverse", query_string=outside)
@@ -111,14 +112,16 @@ class GuestTripTest(unittest.TestCase):
         self.assertTrue(colon["jeepney"])
         self.assertFalse(colon["mybus"])
         self.assertGreater(colon["jeepney"][0]["summary"]["distance_m"], 0)
-        airport = self.client.post("/api/routes/search", json={
-            "from": self.end, "to": self.find("Mactan-Cebu International Airport"), "compare_modes": True,
-        }).get_json()["mode_routes"]
-        self.assertTrue(airport["mybus"])
-        self.assertTrue(all(
-            leg["line_code"].startswith("MYBUS")
-            for route in airport["mybus"] for leg in route["legs"] if leg["type"] == "transit"
-        ))
+        self.assertEqual(self.client.get("/api/locations?q=Mactan").json["results"], [])
+        airport = {"name": "Mactan Airport", "lat": 10.3074, "lng": 123.9794}
+        self.assertEqual(self.search(to=airport).status_code, 400)
+        public_routes = self.client.get("/api/route-info").json["routes"]
+        self.assertTrue(any("City of Naga" in route["lgus"] for route in public_routes))
+        self.assertFalse(any("Lapu-Lapu City" in route["lgus"] for route in public_routes))
+        southern = self.client.post("/api/routes/search", json={
+            "from": self.find("City of Naga Proper"), "to": self.find("Cebu South Bus Terminal"),
+        })
+        self.assertTrue(southern.json["routes"])
         cibus = self.client.post("/api/routes/search", json={
             "from": self.find("IT Park"), "to": self.find("SM City Seaside"), "compare_modes": True,
         }).get_json()["mode_routes"]

@@ -71,9 +71,104 @@ class RoleSystemTests(unittest.TestCase):
         result = self.client.post("/api/login", json={"email": "passenger@test.local", "password": "test-password-123"})
         self.assertEqual(result.status_code, 200)
         self.assertEqual(result.get_json()["role"], "passenger")
-        self.assertEqual(result.get_json()["redirect"], "/html/dashboard.html")
+        self.assertEqual(result.get_json()["redirect"], "/html/CommuterDashboard.html")
         failed = self.client.post("/api/login", json={"email": "passenger@test.local", "password": "wrong"})
         self.assertEqual(failed.status_code, 401)
+
+    def test_commuter_dashboard_is_private_to_passengers(self):
+        path = "/html/CommuterDashboard.html"
+        guest = self.client.get(path)
+        self.assertEqual(guest.status_code, 302)
+        self.assertEqual(guest.location, "/html/login.html?next=%2Fhtml%2FCommuterDashboard.html")
+        planner = self.client.get("/html/plan-trip.html")
+        self.addCleanup(planner.close)
+        self.assertEqual(planner.status_code, 200)
+        self.sign_in("route_admin")
+        self.assertEqual(self.client.get(path).location, "/html/AdminDashboard.html")
+        self.sign_in("system_admin")
+        self.assertEqual(self.client.get(path).location, "/html/AdminDashboard.html")
+        self.sign_in("passenger")
+        dashboard = self.client.get(path)
+        self.addCleanup(dashboard.close)
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertIn("no-store", dashboard.headers["Cache-Control"])
+        self.assertIn(b"Saved and recent trips", dashboard.data)
+
+    def test_commuter_trip_history_uses_the_session_owner(self):
+        path = "/api/commuter/recent-trips"
+        self.assertEqual(self.client.get(path).status_code, 401)
+        self.sign_in("system_admin")
+        self.assertEqual(self.client.get(path).status_code, 403)
+        passenger_id = self.sign_in("passenger")
+        conn = server.get_db()
+        other_id = conn.execute(
+            "INSERT INTO users(fullname,email,password_hash) VALUES(?,?,?)",
+            ("Other Passenger", "other@test.local", generate_password_hash("test-password-123")),
+        ).lastrowid
+        conn.commit()
+        conn.close()
+        trip = {
+            "from": {"name": "IT Park", "lat": 10.33, "lng": 123.91},
+            "to": {"name": "Ayala Center Cebu", "lat": 10.32, "lng": 123.90},
+            "user_id": other_id,
+        }
+        self.assertEqual(self.client.post(path, json={"from": []}).status_code, 400)
+        self.assertEqual(self.client.post(path, json=trip).status_code, 200)
+        self.assertEqual(self.client.post(path, json=trip).status_code, 200)
+        self.assertEqual(self.client.post(path, json={**trip, "kind": "saved"}).status_code, 200)
+        records = self.client.get(path).get_json()["trips"]
+        self.assertEqual([record["kind"] for record in records], ["saved", "recent"])
+        with self.client.session_transaction() as state:
+            state["user"] = {"id": other_id}
+        self.assertNotEqual(other_id, passenger_id)
+        self.assertEqual(self.client.get(path).get_json()["trips"], [])
+
+    def test_commuter_planner_has_account_navigation_and_keeps_trip_inputs(self):
+        path = "/html/commuter-plan-trip.html"
+        trip = "?from=Colon+Street&to=SM+City+Cebu&search=1"
+        guest = self.client.get(path + trip)
+        self.assertEqual(guest.status_code, 302)
+        self.assertIn("next=%2Fhtml%2Fcommuter-plan-trip.html%3Ffrom%3DColon%2BStreet", guest.location)
+        public = self.client.get("/html/plan-trip.html")
+        self.assertEqual(public.status_code, 200)
+        self.assertIn(b'class="landing-login" href="/html/login.html"', public.data)
+        self.sign_in("route_admin")
+        self.assertEqual(self.client.get(path).location, "/html/AdminDashboard.html")
+        self.sign_in("passenger")
+        self.assertEqual(self.client.get("/html/plan-trip.html" + trip).location, path + trip)
+        planner = self.client.get(path + trip)
+        self.assertEqual(planner.status_code, 200)
+        self.assertIn(b'href="CommuterDashboard.html"', planner.data)
+        self.assertIn(b'href="commuter-plan-trip.html" aria-current="page"', planner.data)
+        self.assertIn(b'id="trip-search-form"', planner.data)
+        self.assertNotIn(b'class="landing-login"', planner.data)
+
+    def test_commuter_home_link_is_visible_on_feature_pages(self):
+        pages = ("routes.html", "fare-guide.html", "updates.html", "report.html", "commuter-profile.html")
+        for page in pages:
+            with self.subTest(page=page, role="guest"):
+                response = self.client.get("/html/" + page)
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn(b'class="commuter-account"', response.data)
+        self.sign_in("passenger")
+        for page in pages:
+            with self.subTest(page=page, role="passenger"):
+                response = self.client.get("/html/" + page, follow_redirects=True)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(b'href="CommuterDashboard.html">Home</a>', response.data)
+                self.assertIn(b'class="commuter-account"', response.data)
+
+    def test_routes_links_to_commuter_fares(self):
+        path = "/html/commuter-fares.html"
+        self.assertEqual(self.client.get(path).status_code, 302)
+        self.sign_in("passenger")
+        routes = self.client.get("/html/routes.html")
+        self.assertIn(b'href="commuter-fares.html">Fares</a>', routes.data)
+        self.assertEqual(self.client.get("/html/fare-guide.html").location, path)
+        fares = self.client.get(path)
+        self.assertEqual(fares.status_code, 200)
+        self.assertIn(b'href="CommuterDashboard.html">Home</a>', fares.data)
+        self.assertIn(b'id="fare-form"', fares.data)
 
     def test_public_me_endpoint_keeps_admin_role_and_route_access(self):
         admin_id = self.sign_in("system_admin")
@@ -181,10 +276,46 @@ class RoleSystemTests(unittest.TestCase):
     def test_route_admin_cannot_manage_system_accounts(self):
         self.sign_in("route_admin")
         self.assertEqual(self.client.get("/api/admin/users").status_code, 403)
-        self.assertEqual(self.client.get("/api/staff/routes").status_code, 200)
+        self.assertEqual(self.client.get("/api/staff/routes").status_code, 403)
+        self.assertEqual(self.client.get("/api/admin/fares").status_code, 403)
+        self.assertEqual(self.client.get("/api/admin/reports").status_code, 200)
 
-    def test_route_admin_can_manage_routes_stops_and_fares(self):
+    def test_staff_advisory_from_report_reaches_guest_feed_and_report_owner(self):
+        self.assertEqual(self.client.get("/html/AdminDashboard.html").status_code, 302)
+        self.sign_in("passenger")
+        response = self.client.post("/api/reports", json={
+            "category": "service_disruption", "stop_name": "Pardo",
+            "description": "Traffic near the stop is being diverted today.",
+        })
+        report_id = response.json["report"]["id"]
+        self.assertEqual(self.client.get("/html/AdminDashboard.html").location, server.COMMUTER_DASHBOARD)
         self.sign_in("route_admin")
+        self.assertEqual(self.client.get("/html/AdminDashboard.html").status_code, 200)
+        path = f"/api/admin/reports/{report_id}"
+        self.assertEqual(self.client.patch(path, json={"status": "under_review"}).status_code, 200)
+        self.assertEqual(self.client.patch(path, json={
+            "status": "needs_more_info", "review_notes": "Please confirm the exact stop.",
+        }).status_code, 200)
+        self.assertEqual(self.client.patch(path, json={
+            "status": "approved", "review_notes": "Confirmed with staff in the area.",
+        }).status_code, 200)
+        draft = self.client.post(path + "/convert", json={"target": "advisory"}).json["draft"]
+        published = self.client.post("/api/admin/advisories", json={
+            "originating_report_id": draft["originating_report_id"], "title": "Pardo traffic diversion",
+            "description": draft["description"], "advisory_type": "road_closure",
+            "severity": "info", "starts_at": "2000-01-01T00:00:00+00:00", "status": "published",
+            "lgu": "Cebu City",
+        })
+        self.assertEqual(published.status_code, 200, published.get_data(as_text=True))
+        self.sign_in("passenger")
+        self.assertEqual(self.client.get("/api/reports/mine").json["reports"][0]["status"], "published")
+        self.client.post("/api/logout")
+        feed = self.client.get("/api/updates").json["traffic_advisories"]
+        self.assertTrue(any(item["title"] == "Pardo traffic diversion" for item in feed))
+
+    def test_system_admin_can_manage_routes_stops_and_fares(self):
+        admin_id = self.sign_in("system_admin")
+        self.assertEqual(self.client.patch(f"/api/admin/users/{admin_id}", json={"can_manage_routes": True}).status_code, 200)
         created = self.client.post("/api/staff/routes", json={"code": "R7", "name": "Harbor Line", "mode": "jeepney", "description": "A local test route."})
         self.assertEqual(created.status_code, 201, created.get_data(as_text=True))
         route_id = created.get_json()["id"]
@@ -193,14 +324,18 @@ class RoleSystemTests(unittest.TestCase):
         stop = self.client.post("/api/staff/stops", json={"name": "Test terminal", "lat": 10.3, "lng": 123.9})
         self.assertEqual(stop.status_code, 201, stop.get_data(as_text=True))
         stop_id = stop.get_json()["id"]
-        linked = self.client.put(f"/api/staff/routes/{route_id}/stops", json={"stop_ids": [stop_id]})
+        second = self.client.post("/api/staff/stops", json={"name": "Second terminal", "lat": 10.304, "lng": 123.9})
+        self.assertEqual(second.status_code, 201, second.get_data(as_text=True))
+        invalid_stop = self.client.post("/api/staff/stops", json={"name": "Airport", "lat": 10.3074, "lng": 123.9794})
+        self.assertEqual(invalid_stop.status_code, 400)
+        linked = self.client.put(f"/api/staff/routes/{route_id}/stops", json={"stop_ids": [stop_id, second.json["id"]]})
         self.assertEqual(linked.status_code, 200, linked.get_data(as_text=True))
         invalid_fare = self.client.post("/api/staff/fares", json={"mode": "jeepney", "model": "fixed", "effective_from": "2026-01-01", "source": "Test source", "verified_at": "2026-01-01"})
         self.assertEqual(invalid_fare.status_code, 400)
         fare = self.client.post("/api/staff/fares", json={"mode": "jeepney", "model": "fixed", "fixed_fare": 15, "effective_from": "2026-01-01", "source": "Test source", "verified_at": "2026-01-01"})
         self.assertEqual(fare.status_code, 201, fare.get_data(as_text=True))
         conn = server.get_db()
-        self.assertEqual(conn.execute("SELECT COUNT(*) FROM audit_logs WHERE target_entity IN ('route','stop','route_stops','fare_rule')").fetchone()[0], 5)
+        self.assertEqual(conn.execute("SELECT COUNT(*) FROM audit_logs WHERE target_entity IN ('route','stop','route_stops','fare_rule')").fetchone()[0], 6)
         conn.close()
 
 

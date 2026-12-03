@@ -527,7 +527,7 @@ function renderResults(suggestions = []) {
                 <ol data-street-steps tabindex="0" aria-label="Street instructions"></ol>
               </details>
               <button type="button" class="trip-mini-btn" data-save-route="${escapeHtml(route.id)}">
-                Save on this device
+                ${window.biyaheroUser?.role === "passenger" ? "Save trip" : "Save on this device"}
               </button>
             </div>`
           : `<div id="route-guide-${index}" hidden></div>`;
@@ -634,15 +634,28 @@ function renderResults(suggestions = []) {
   });
 
   resultsEl.querySelectorAll("[data-save-route]").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
+    btn.addEventListener("click", async (e) => {
       e.stopPropagation();
       const id = btn.getAttribute("data-save-route");
       const route = routePlans.find((r) => r.id === id);
       if (!route) return;
+      const query = lastQuery;
+      const user = await window.biyaheroSessionReady;
+      if (user?.role === "passenger") {
+        btn.disabled = true;
+        if (await recordCommuterTrip(query, "saved")) {
+          setStatus("Trip saved to your dashboard.");
+          btn.textContent = "Saved";
+        } else {
+          setValidation("Could not save this trip. Try again.");
+          btn.disabled = false;
+        }
+        return;
+      }
       // Guests can keep a trip on this device — no account needed
       const saved = {
         route,
-        query: lastQuery,
+        query,
         saved_at: new Date().toISOString(),
       };
       try {
@@ -774,6 +787,11 @@ async function showRoute() {
       return;
     }
 
+    window.biyaheroSessionReady.then((user) => {
+      if (user?.role === "passenger" && !search.signal.aborted) {
+        return recordCommuterTrip(body, "recent");
+      }
+    });
     comparedRoutes = { all: data.routes || [], ...data.mode_routes };
     searchSuggestions = data.suggestions || [];
     updateModeTimes();
@@ -828,7 +846,7 @@ async function useCurrentLocation(pickerId) {
       const place = await window.LocationSearch.reverseGeocode(lat, lng);
       if (pickerRequests.get(pickerId) !== lookup) return;
       if (!place) {
-        setValidation("Your GPS point did not match a listed place in the five coverage areas.");
+        setValidation("Biyahero covers Naga to Mandaue only. Choose a nearby listed stop.");
         return;
       }
       const loc = { ...place, type: "current" };
@@ -883,7 +901,7 @@ async function confirmMapPick() {
   const loc = await window.LocationSearch.reverseGeocode(point.lat, point.lng);
   if (pickLatLng !== point || pickTarget !== target) return;
   if (!loc) {
-    mapPickLabel.textContent = "Tap near a listed stop or landmark in one of the five coverage areas.";
+    mapPickLabel.textContent = "Tap near a listed stop or landmark within the Naga to Mandaue service area.";
     mapPickConfirm.disabled = false;
     return;
   }
@@ -1031,6 +1049,19 @@ tripLogin?.addEventListener("click", () => {
   }
   tripLogin.href = "/html/login.html?" + new URLSearchParams({next: next.pathname + next.search});
 });
+
+async function recordCommuterTrip(query, kind) {
+  try {
+    const response = await fetch("/api/commuter/recent-trips", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ from: query.from, to: query.to, kind }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
 
 function resumeTrip(params) {
   if (params.get("resume") !== "1") return false;

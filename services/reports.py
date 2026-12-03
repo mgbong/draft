@@ -298,9 +298,12 @@ def list_admin_reports(conn, filters: dict) -> list[dict]:
         q += " AND route_code=?"
         params.append(filters["route_code"])
     if filters.get("q"):
-        q    += " AND (ref_code LIKE ? OR description LIKE ?)"
+        q    += " AND (ref_code LIKE ? OR description LIKE ? OR route_code LIKE ?)"
         like  = f"%{filters['q']}%"
-        params.extend([like, like])
+        params.extend([like, like, like])
+    if filters.get("since"):
+        q += " AND date(created_at,'+8 hours') >= ?"
+        params.append(filters["since"])
 
     q += " ORDER BY created_at DESC" if (filters.get("sort") or "newest") != "oldest" else " ORDER BY created_at ASC"
 
@@ -328,32 +331,41 @@ def transition(
     if not is_staff(user):
         return None, "Staff login required to change report status."
 
+    current = row["review_stage"] or row["status"]
     allowed = TRANSITIONS.get(row["status"], set())
+    if to_status == "needs_more_info":
+        allowed = {"needs_more_info"} if current in {"pending", "under_review"} else set()
+    elif current == "needs_more_info":
+        allowed = {"under_review", "approved", "rejected"}
     if to_status not in allowed:
         return None, f"Cannot move from '{row['status']}' to '{to_status}'."
 
-    if to_status in {"approved", "rejected", "resolved"} and len((note or "").strip()) < 3:
+    if to_status in {"approved", "rejected", "resolved", "needs_more_info"} and len((note or "").strip()) < 3:
         return None, "A short review note is required."
 
     now = utc_now()
+    if duplicate_of is not None and (to_status != "rejected" or duplicate_of == report_id or not conn.execute(
+        "SELECT 1 FROM ur_reports WHERE id=? AND duplicate_of IS NULL", (duplicate_of,),
+    ).fetchone() or conn.execute("SELECT 1 FROM ur_reports WHERE duplicate_of=?", (report_id,)).fetchone()):
+        return None, "Choose a different original report."
     conn.execute(
         """UPDATE ur_reports
-           SET status=?, updated_at=?, duplicate_of=COALESCE(?, duplicate_of), withdrawn=0
+           SET status=?, review_stage=?, updated_at=?, duplicate_of=COALESCE(?, duplicate_of), withdrawn=0
            WHERE id=?""",
-        (to_status, now, duplicate_of, report_id),
+        ("under_review" if to_status == "needs_more_info" else to_status,
+         "needs_more_info" if to_status == "needs_more_info" else None, now, duplicate_of, report_id),
     )
     conn.execute(
         """INSERT INTO ur_status_history
            (report_id, from_status, to_status, actor_role, actor_id, actor_name, note, created_at)
            VALUES (?,?,?,?,?,?,?,?)""",
         (
-            report_id, row["status"], to_status,
+            report_id, current, to_status,
             user.get("role"), user.get("id"), user.get("fullname"),
             _sanitize(note, 500),
             now,
         ),
     )
-    conn.commit()
     return {"id": report_id, "status": to_status}, None
 
 
@@ -385,6 +397,13 @@ def analytics(conn) -> dict:
 # ---------------------------------------------------------------------------
 
 def _serialize(conn, row, include_internal: bool) -> dict:
+    status = row["review_stage"] or row["status"]
+    if status in {"approved", "resolved"} and conn.execute("""SELECT 1 FROM ri_advisories
+        WHERE originating_report_id=? AND status='published'
+        UNION ALL SELECT 1 FROM ri_reroutes WHERE originating_report_id=? AND status='published'
+        UNION ALL SELECT 1 FROM ri_fare_rules WHERE originating_report_id=? AND rule_status='active'
+        LIMIT 1""", (row["id"], row["id"], row["id"])).fetchone():
+        status = "published"
     hist = conn.execute(
         "SELECT * FROM ur_status_history WHERE report_id=? ORDER BY created_at ASC",
         (row["id"],),
@@ -406,7 +425,7 @@ def _serialize(conn, row, include_internal: bool) -> dict:
         "lat":                  row["lat"],
         "lng":                  row["lng"],
         "observed_at":          row["observed_at"],
-        "status":               row["status"],
+        "status":               status,
         "reviewer_id":          row["reviewer_id"],
         "reviewed_at":           row["reviewed_at"],
         "review_notes":          row["review_notes"],

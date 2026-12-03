@@ -19,6 +19,7 @@
   const statusLabels = {
     pending: "Pending review", under_review: "Under review", approved: "Approved",
     rejected: "Rejected", resolved: "Resolved", submitted: "Pending review",
+    published: "Published",
     needs_more_info: "Needs more info", implemented: "Resolved", withdrawn: "Withdrawn",
   };
   let signedInUser = null;
@@ -111,10 +112,13 @@
     signedInUser = user;
     const guest = !user;
     const passenger = user?.role === "passenger";
-    document.querySelector("#guest-gate").hidden = !guest;
-    document.querySelector("#guest-submit").hidden = !guest;
-    document.querySelector("#staff-report-notice").hidden = guest || passenger;
-    document.querySelector("#reports-gate-badge").hidden = !guest;
+    for (const [id, hidden] of [
+      ["guest-gate", !guest], ["guest-submit", !guest],
+      ["staff-report-notice", guest || passenger], ["reports-gate-badge", !guest],
+    ]) {
+      const element = document.getElementById(id);
+      if (element) element.hidden = hidden;
+    }
     submit.hidden = !passenger;
     extras.hidden = !passenger;
     refresh.hidden = guest;
@@ -146,10 +150,14 @@
     const badge = textElement("span", labelFor(report.status), "report-badge");
     badge.dataset.status = report.status;
     heading.append(textElement("strong", report.ref_code), badge);
-    summary.append(heading);
     const caption = [report.category_label, affectedLocation(report.route_code, report.stop_name)]
       .filter(Boolean).join(" · ");
-    entry.append(summary, textElement("p", caption), textElement("p", report.description));
+    const submittedAt = textElement("time", dateLabel(report.created_at));
+    if (submittedAt.textContent) submittedAt.dateTime = report.created_at;
+    const metadata = textElement("span", "");
+    metadata.append(textElement("span", caption), submittedAt);
+    summary.append(heading, metadata);
+    entry.append(summary, textElement("p", report.description));
 
     const timeline = document.createElement("ol");
     timeline.setAttribute("aria-label", "Report status history");
@@ -276,8 +284,11 @@
   }
 
   document.querySelectorAll("[data-login]").forEach((link) => { link.href = loginURL; });
-  document.querySelector("[data-signup]").href = "/html/commuter-signup.html?" + next;
-  document.querySelector(".landing-login").href = loginURL;
+  document.querySelectorAll("[data-signup]").forEach((link) => {
+    link.href = "/html/commuter-signup.html?" + next;
+  });
+  const login = document.querySelector(".landing-login");
+  if (login) login.href = loginURL;
   form.addEventListener("input", (event) => {
     if (event.target.name !== "photos") onDraftEdit();
   });
@@ -324,5 +335,11 @@
   window.biyaheroSessionReady.then((user) => {
     updateSession(user);
     loadReports();
+    if (user?.role === "passenger") {
+      window.addEventListener("focus", loadReports);
+      window.setInterval(() => {
+        if (!document.hidden) loadReports();
+      }, 60000);
+    }
   }).catch(() => updateSession(null));
 })();

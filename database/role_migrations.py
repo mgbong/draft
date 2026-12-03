@@ -6,6 +6,11 @@ import sqlite3
 def apply_role_migrations(conn: sqlite3.Connection) -> None:
     with open(os.path.join(os.path.dirname(__file__), "role_system.sql"), encoding="utf-8") as source:
         conn.executescript(source.read())
+    if "username" not in {row[1] for row in conn.execute("PRAGMA table_info(users)")}:
+        conn.execute("ALTER TABLE users ADD COLUMN username TEXT COLLATE NOCASE")
+    if "session_epoch" not in {row[1] for row in conn.execute("PRAGMA table_info(users)")}:
+        conn.execute("ALTER TABLE users ADD COLUMN session_epoch INTEGER NOT NULL DEFAULT 0")
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_username ON users(username)")
     # Preserve older commuter accounts and their password hashes.
     if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='commuters'").fetchone():
         conn.execute("""INSERT OR IGNORE INTO users(id, fullname, email, password_hash, contact, role, created_at, updated_at)
@@ -14,6 +19,7 @@ def apply_role_migrations(conn: sqlite3.Connection) -> None:
     for name, declaration in (
         ("reviewer_id", "INTEGER"), ("reviewed_at", "TEXT"), ("review_notes", "TEXT"),
         ("followup_contact", "TEXT"),
+        ("review_stage", "TEXT"),
     ):
         if report_columns and name not in report_columns:
             conn.execute(f"ALTER TABLE ur_reports ADD COLUMN {name} {declaration}")
@@ -26,5 +32,31 @@ def apply_role_migrations(conn: sqlite3.Connection) -> None:
     route_columns = {row[1] for row in conn.execute("PRAGMA table_info(ri_routes)")}
     if route_columns and "description" not in route_columns:
         conn.execute("ALTER TABLE ri_routes ADD COLUMN description TEXT")
+    if route_columns:
+        for name, definition in (("confidence", "TEXT NOT NULL DEFAULT 'unverified'"),
+                                 ("effective_date", "TEXT"), ("direction", "TEXT NOT NULL DEFAULT 'bidirectional'")):
+            if name not in route_columns:
+                conn.execute(f"ALTER TABLE ri_routes ADD COLUMN {name} {definition}")
+    for table in ("ri_advisories", "ri_reroutes", "ri_fare_rules"):
+        columns = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+        if columns and "originating_report_id" not in columns:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN originating_report_id INTEGER REFERENCES ur_reports(id)")
+    advisory_columns = {row[1] for row in conn.execute("PRAGMA table_info(ri_advisories)")}
+    if advisory_columns and "lgu" not in advisory_columns:
+        conn.execute("ALTER TABLE ri_advisories ADD COLUMN lgu TEXT")
+    fare_columns = {row[1] for row in conn.execute("PRAGMA table_info(ri_fare_rules)")}
+    if fare_columns and "rule_status" not in fare_columns:
+        conn.execute("ALTER TABLE ri_fare_rules ADD COLUMN rule_status TEXT NOT NULL DEFAULT 'active'")
+    if fare_columns:
+        for name, definition in (("ac_surcharge", "REAL NOT NULL DEFAULT 0"),
+                                 ("editor_note", "TEXT")):
+            if name not in fare_columns:
+                conn.execute(f"ALTER TABLE ri_fare_rules ADD COLUMN {name} {definition}")
+    if fare_columns:
+        conn.executemany("""INSERT OR IGNORE INTO ri_fare_rules
+            (id,mode,model,base_fare,base_distance_km,per_km_rate,effective_from,source,verified_at,rule_status)
+            VALUES (?,?,'distance',?,4,?,'2026-09-28','Unconfirmed proposal. Check the official LTFRB matrix before publishing.','pending','draft')""",
+            [("ltfrb-proposed-2026-traditional", "jeepney", 14, 2),
+             ("ltfrb-proposed-2026-modern", "modern_jeepney", 17, 2.4)])
     conn.execute("INSERT OR IGNORE INTO system_settings(setting_key,setting_value) VALUES('saved_routes_enabled','false')")
     conn.commit()

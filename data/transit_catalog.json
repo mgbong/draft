@@ -20,8 +20,6 @@
     {"name": "SM City Seaside", "type": "landmark", "city": "Cebu City", "barangay": "South Road Properties", "lat": 10.28141, "lng": 123.87973},
     {"name": "Mandaue City Hall", "type": "landmark", "city": "Mandaue City", "barangay": "Mantuyong", "lat": 10.3250, "lng": 123.9290},
     {"name": "Cabancalan", "type": "barangay", "city": "Mandaue City", "barangay": "Cabancalan", "lat": 10.3510, "lng": 123.9242},
-    {"name": "Mactan-Cebu International Airport", "type": "terminal", "city": "Lapu-Lapu City", "barangay": "Pajo", "lat": 10.3074, "lng": 123.9794},
-    {"name": "Basak Lapu-Lapu", "type": "barangay", "city": "Lapu-Lapu City", "barangay": "Basak", "lat": 10.3020, "lng": 123.9870},
     {"name": "Tabunok", "type": "barangay", "city": "Talisay City", "barangay": "Tabunok", "lat": 10.26334, "lng": 123.83860},
     {"name": "Tabunok Alturas Terminal", "type": "terminal", "city": "Talisay City", "barangay": "Tabunok", "lat": 10.26298, "lng": 123.83987},
     {"name": "Bulacao", "type": "barangay", "city": "Cebu City", "barangay": "Bulacao", "lat": 10.2620, "lng": 123.8640},
@@ -29,7 +27,6 @@
     {"name": "Minglanilla Municipal Hall", "type": "landmark", "city": "Minglanilla", "barangay": "Poblacion", "lat": 10.24603, "lng": 123.79552},
     {"name": "Tungkop", "type": "barangay", "city": "Minglanilla", "barangay": "Tungkop", "lat": 10.2325, "lng": 123.7852},
     {"name": "Tunghaan", "type": "barangay", "city": "Minglanilla", "barangay": "Tunghaan", "lat": 10.250968, "lng": 123.781574},
-    {"name": "Mactan Newtown", "type": "landmark", "city": "Lapu-Lapu City", "barangay": "Mactan", "lat": 10.30849, "lng": 124.0128},
     {"name": "Basak Pardo", "type": "barangay", "city": "Cebu City", "barangay": "Basak Pardo", "lat": 10.2883, "lng": 123.8648},
     {"name": "Labangon", "type": "barangay", "city": "Cebu City", "barangay": "Labangon", "lat": 10.2950, "lng": 123.8800},
     {"name": "Mambaling", "type": "barangay", "city": "Cebu City", "barangay": "Mambaling", "lat": 10.2800, "lng": 123.8730},
@@ -42,6 +39,7 @@
     {"name": "Tinaan", "type": "barangay", "city": "City of Naga", "barangay": "Tinaan", "lat": 10.2280, "lng": 123.7680},
     {"name": "Lutac", "type": "barangay", "city": "City of Naga", "barangay": "Lutac", "lat": 10.2195, "lng": 123.7530},
     {"name": "Uling", "type": "barangay", "city": "City of Naga", "barangay": "Uling", "lat": 10.2150, "lng": 123.7500},
+    {"name": "San Fernando Town Hall", "type": "landmark", "city": "San Fernando", "barangay": "North Poblacion", "lat": 10.16259, "lng": 123.70730, "source_url": "https://www.openstreetmap.org/way/400624264"},
     {"name": "Naga City Hall", "type": "landmark", "city": "City of Naga", "barangay": "Poblacion North", "lat": 10.2205, "lng": 123.7572}
   ],
   "lines": [
@@ -123,34 +121,6 @@
       "base_fare": 22,
       "hours_from": "05:00",
       "hours_to": "20:00",
-      "frequency_min": 20
-    },
-    {
-      "code": "AIR-01",
-      "name": "Basak – Mactan Airport",
-      "mode": "modern_jeepney",
-      "stops": ["Basak Lapu-Lapu", "Mactan-Cebu International Airport"],
-      "base_fare": 20,
-      "hours_from": "05:00",
-      "hours_to": "22:00",
-      "frequency_min": 12
-    },
-    {
-      "code": "MYBUS-AIR-OUT",
-      "name": "MyBus · SM City Cebu to Mactan Airport",
-      "mode": "bus",
-      "operator_name": "MyBus",
-      "source_url": "https://www.mactancebuairport.com/pdf/mybus/SMCC-MCIAROUTEScheduleMap.pdf",
-      "stops": ["SM City Cebu", "Parkmall", "Mactan-Cebu International Airport"],
-      "frequency_min": 20
-    },
-    {
-      "code": "MYBUS-AIR-IN",
-      "name": "MyBus · Mactan Airport to SM City Cebu",
-      "mode": "bus",
-      "operator_name": "MyBus",
-      "source_url": "https://www.mactancebuairport.com/pdf/mybus/SMCC-MCIAROUTEScheduleMap.pdf",
-      "stops": ["Mactan-Cebu International Airport", "SM City Cebu"],
       "frequency_min": 20
     },
     {

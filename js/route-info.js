@@ -2,12 +2,27 @@
  * route-info.js — public Route catalog (guest-friendly)
  * Offline: caches last list in localStorage with "may be outdated" label.
  */
-const CACHE_KEY = "biyahero_route_info_cache";
+const CACHE_KEY = "biyahero_route_info_naga_mandaue";
 const listEl = document.querySelector("#routes-grid");
 const countEl = document.querySelector("#count-badge");
 const searchEl = document.querySelector("#route-search");
 const bannerEl = document.querySelector("#advisory-banner");
 const detailEl = document.querySelector("#route-detail-panel");
+
+function escapeText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[character]));
+}
+
+function sourceLink(value) {
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) ? escapeText(url.href) : "";
+  } catch {
+    return "";
+  }
+}
 
 function fmtLocal(iso) {
   if (!iso) return "—";
@@ -34,12 +49,12 @@ function renderBanner(advisories) {
     .slice(0, 3)
     .map(
       (a) => `
-    <div class="ri-banner ri-banner--${a.severity}" role="status">
+    <div class="ri-banner ri-banner--${escapeText(a.severity)}" role="status">
       <i class="ri-alarm-warning-line" aria-hidden="true"></i>
       <div>
-        <strong>${a.severity_label}: ${a.title}</strong>
-        <p>${a.description}</p>
-        <span class="ri-meta">Affects ${a.affected_routes.join(", ") || "area"} · Updated ${fmtLocal(a.last_updated)}</span>
+        <strong>${escapeText(a.severity_label)}: ${escapeText(a.title)}</strong>
+        <p>${escapeText(a.description)}</p>
+        <span class="ri-meta">Affects ${escapeText(a.affected_routes.join(", ") || "area")} · Updated ${escapeText(fmtLocal(a.last_updated))}</span>
       </div>
     </div>`
     )
@@ -61,42 +76,43 @@ function renderRoutes(routes, { staleOffline = false } = {}) {
   listEl.innerHTML = routes
     .map((r) => {
       const badge = r.verified
-        ? `<span class="ri-badge ri-badge--ok" title="Verified by ${r.verification.by || "staff"}">Verified</span>`
+        ? `<span class="ri-badge ri-badge--ok" title="Verified by ${escapeText(r.verification.by || "staff")}">Verified</span>`
         : `<span class="ri-badge ri-badge--warn">Unverified</span>`;
       const stale = r.stale_warning
         ? `<span class="ri-badge ri-badge--stale">Needs review</span>`
         : "";
-      const stops = (r.stops || []).map((s) => `<li>${s.name}</li>`).join("");
+      const safeSource = sourceLink(r.source?.url);
+      const stops = (r.stops || []).map((s) => `<li>${escapeText(s.name)}</li>`).join("");
       const adv = (r.active_advisories || [])
-        .map((a) => `<span class="ri-chip">${a.severity_label}: ${a.title}</span>`)
+        .map((a) => `<span class="ri-chip">${escapeText(a.severity_label)}: ${escapeText(a.title)}</span>`)
         .join("");
       return `
-      <article class="ri-card" data-code="${r.code}">
+      <article class="ri-card" data-code="${escapeText(r.code)}">
         <div class="ri-card__top">
           <div>
-            <span class="ri-code">${r.code}</span>
-            <h2 class="ri-name">${r.name}</h2>
+            <span class="ri-code">${escapeText(r.code)}</span>
+            <h2 class="ri-name">${escapeText(r.name)}</h2>
           </div>
           <div class="ri-badges">${badge}${stale}</div>
         </div>
-        <p class="ri-dir">${r.terminals?.start || "—"} → ${r.terminals?.end || "—"}</p>
+        <p class="ri-dir">${escapeText(r.terminals?.start || "—")} → ${escapeText(r.terminals?.end || "—")}</p>
         <div class="ri-meta-row">
-          <span class="ri-chip">${modeLabel(r.mode)}</span>
-          <span>${r.fare_reference || "Fare ref n/a"}</span>
-          <span>Every ~${r.frequency_min || "?"} min</span>
-          <span>${r.hours?.from || "?"}–${r.hours?.to || "?"}</span>
+          <span class="ri-chip">${escapeText(modeLabel(r.mode))}</span>
+          <span>${escapeText(r.fare_reference || "Fare ref n/a")}</span>
+          <span>Every ~${escapeText(r.frequency_min || "?")} min</span>
+          <span>${escapeText(r.hours?.from || "?")}–${escapeText(r.hours?.to || "?")}</span>
         </div>
         ${adv ? `<div class="ri-adv-row">${adv}</div>` : ""}
         <details class="ri-details">
           <summary>Stops & source</summary>
           <ol>${stops}</ol>
-          <p class="ri-source">Last updated: ${fmtLocal(r.last_updated)}</p>
-          <p class="ri-source">Source: ${r.source?.label || "—"}
-            ${r.source?.url ? ` · <a href="${r.source.url}" target="_blank" rel="noopener">Open source</a>` : ""}
+          <p class="ri-source">Last updated: ${escapeText(fmtLocal(r.last_updated))}</p>
+          <p class="ri-source">Source: ${escapeText(r.source?.label || "—")}
+            ${safeSource ? ` · <a href="${safeSource}" target="_blank" rel="noopener">Open source</a>` : ""}
           </p>
           ${
             r.verified
-              ? `<p class="ri-source">Verified by ${r.verification.by} on ${fmtLocal(r.verification.at)}</p>`
+              ? `<p class="ri-source">Verified by ${escapeText(r.verification.by)} on ${escapeText(fmtLocal(r.verification.at))}</p>`
               : ""
           }
           <a class="sm-btn sm-btn--glass" href="report.html?route=${encodeURIComponent(r.code)}">Report a problem</a>
@@ -107,6 +123,7 @@ function renderRoutes(routes, { staleOffline = false } = {}) {
 }
 
 async function load() {
+  const selectedCode = new URLSearchParams(location.search).get("route");
   const q = searchEl?.value?.trim() || "";
   try {
     const res = await fetch(`/api/route-info?q=${encodeURIComponent(q)}`, { credentials: "same-origin" });
@@ -125,7 +142,11 @@ async function load() {
     });
     localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), routes: data.routes, advisories: data.advisories }));
     renderBanner(data.advisories || []);
-    renderRoutes(data.routes);
+    renderRoutes(selectedCode ? data.routes.filter((route) => route.code === selectedCode) : data.routes);
+    if (selectedCode) {
+      const details = listEl?.querySelector(".ri-details");
+      if (details) details.open = true;
+    }
   } catch (err) {
     const raw = localStorage.getItem(CACHE_KEY);
     if (raw) {
@@ -139,8 +160,15 @@ async function load() {
 }
 
 searchEl?.addEventListener("input", () => {
+  const url = new URL(location.href);
+  if (url.searchParams.has("route")) {
+    url.searchParams.delete("route");
+    history.replaceState(history.state, "", url);
+  }
   clearTimeout(searchEl._t);
   searchEl._t = setTimeout(load, 250);
 });
 
+const initialCode = new URLSearchParams(location.search).get("route");
+if (searchEl && initialCode) searchEl.value = initialCode;
 load();

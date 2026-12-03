@@ -16,31 +16,19 @@
   <link rel="stylesheet" href="../css/index.css" />
   <link rel="stylesheet" href="../api/leaflet/dist/leaflet.css" />
   <link rel="stylesheet" href="../css/updates-page.css" />
+{% if commuter_nav %}
+  <link rel="stylesheet" href="../css/report-page.css">
+  <link rel="stylesheet" href="../css/commuter-dashboard.css">
+{% endif %}
 </head>
-<body class="sm-body upd-page">
+<body class="sm-body upd-page{% if commuter_nav %} commuter-dashboard{% endif %}">
   <a class="sm-skip" href="#main">Skip to content</a>
 
-  <header class="site-header landing-header">
-    <div class="header-inner landing-nav">
-      <a class="brand" href="/" aria-label="Biyahero home">
-        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
-        <span>Biyahero</span>
-      </a>
-
-      <nav class="site-nav-links landing-nav-links" aria-label="Main navigation">
-        <a href="/">Home</a>
-        <a href="plan-trip.html">Plan a trip</a>
-        <a href="fare-guide.html">Fares</a>
-        <a href="updates.html" aria-current="page">Updates</a>
-        <a href="report.html">Report an issue</a>
-      </nav>
-
-      <div class="landing-nav-actions">
-        <a class="landing-login btn-logout" href="login.html" aria-label="Log in"><span data-session-action>Log in</span></a>
-        <a class="site-nav-action landing-plan" href="plan-trip.html">Plan a Trip</a>
-      </div>
-    </div>
-  </header>
+  {% if commuter_nav %}
+      {% include "html/partials/commuter-header.html" %}
+    {% else %}
+    {% include "html/partials/guest-header.html" %}
+    {% endif %}
 
   <div class="sm-page" id="app-shell">
     <main class="sm-main updates-content" id="main" tabindex="-1">

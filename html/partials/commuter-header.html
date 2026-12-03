@@ -1,0 +1,29 @@
+  <header class="site-header landing-header commuter-header">
+    <div class="header-inner landing-nav">
+      <a class="brand" href="CommuterDashboard.html" aria-label="Biyahero commuter dashboard">
+        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
+        <span>Biyahero</span>
+      </a>
+      <details class="commuter-navigation" open>
+        <summary class="report-button">Menu</summary>
+        <nav class="site-nav-links landing-nav-links" aria-label="Main navigation">
+          <a href="routes.html"{% if commuter_page == "routes.html" %} aria-current="page"{% endif %}>Routes</a>
+          <a href="commuter-fares.html"{% if commuter_page == "fare-guide.html" %} aria-current="page"{% endif %}>Fares</a>
+          <a href="updates.html"{% if commuter_page == "updates.html" %} aria-current="page"{% endif %}>Updates</a>
+          <a href="CommuterDashboard.html#report-issue">Report an issue</a>
+        </nav>
+      </details>
+      <div class="landing-nav-actions">
+        <a class="report-button" href="CommuterDashboard.html"{% if commuter_page == "CommuterDashboard.html" %} aria-current="page"{% endif %}>Home</a>
+        <details class="commuter-account">
+          <summary class="report-button"><span class="user-avatar" aria-hidden="true">{{ commuter_user.initials }}</span><span class="user-name">{{ commuter_user.fullname }}</span></summary>
+          <nav class="commuter-account-links report-card" aria-label="Account">
+            <a class="report-button" href="CommuterDashboard.html">Dashboard</a>
+            <a class="report-button" href="commuter-profile.html">Profile</a>
+            <button class="report-button btn-logout" type="button">Log out</button>
+          </nav>
+        </details>
+        <a class="site-nav-action landing-plan" href="commuter-plan-trip.html"{% if commuter_planner %} aria-current="page"{% endif %}>Plan a Trip</a>
+      </div>
+    </div>
+  </header>

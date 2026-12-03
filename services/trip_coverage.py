@@ -4,7 +4,8 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-TRIP_CITIES = ("Cebu City", "Mandaue City", "Lapu-Lapu City", "Talisay City", "Minglanilla")
+TRIP_CITIES = ("City of Naga", "San Fernando", "Minglanilla", "Talisay City", "Cebu City", "Mandaue City")
+COVERAGE_ERROR = "Biyahero covers Naga to Mandaue only. Choose a stop within the service area."
 DATA = Path(__file__).resolve().parent.parent / "data"
 
 
@@ -26,7 +27,7 @@ def _inside_ring(x, y, ring):
 
 
 def city_at(lat, lng):
-    if not (10.10 <= lat <= 10.60 and 123.64 <= lng <= 124.15):
+    if not (10.05 <= lat <= 10.60 and 123.60 <= lng <= 124.15):
         return None
     for city in TRIP_CITIES:
         for exterior, *holes in _polygons()[city]:
@@ -40,3 +41,23 @@ def covered_places(places):
         place for place in places
         if place.get("city") in TRIP_CITIES and city_at(place["lat"], place["lng"]) == place["city"]
     ]
+
+
+def route_lgus(stops):
+    """A route needs two stops, and every stop must be in the corridor."""
+    cities = [city_at(stop["lat"], stop["lng"]) for stop in stops]
+    if len(cities) < 2 or None in cities:
+        return []
+    return [city for city in TRIP_CITIES if city in cities]
+
+
+def route_record_lgus(conn):
+    """Include any known in-area stop when finding draft routes for review."""
+    by_route = {}
+    for stop in conn.execute("""SELECT link.route_id,s.lat,s.lng FROM ri_route_stops link
+                               JOIN ri_stops s ON s.id=link.stop_id"""):
+        city = city_at(stop["lat"], stop["lng"])
+        if city:
+            by_route.setdefault(stop["route_id"], set()).add(city)
+    return {route_id: [city for city in TRIP_CITIES if city in cities]
+            for route_id, cities in by_route.items()}

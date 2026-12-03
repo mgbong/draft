@@ -43,11 +43,15 @@ function clearEstimate(message = "Choose two places to see the route and fare de
   fareDiscountTotal.setAttribute("aria-label", "Eligible discounted fare not calculated");
   fareDiscountNote.textContent = "";
   fareRouteLabel.textContent = "Choose From and To, then calculate.";
-  fareBreakdownRoute.textContent = "Route details will appear here.";
   fareStats.hidden = true;
   fareMeta.textContent = "";
-  fareBreakdown.replaceChildren();
-  addTextElement(fareBreakdown, "p", "fare-empty", message);
+  if (fareBreakdown) {
+    fareBreakdownRoute.textContent = "Route details will appear here.";
+    fareBreakdown.replaceChildren();
+    addTextElement(fareBreakdown, "p", "fare-empty", message);
+  } else {
+    fareRouteLabel.textContent = message;
+  }
 }
 
 function showNoRoute(suggestions) {
@@ -57,9 +61,13 @@ function showNoRoute(suggestions) {
   fareDiscountTotal.setAttribute("aria-label", "No discounted fare estimate available");
   fareDiscountNote.textContent = "";
   fareRouteLabel.textContent = "No route found for this trip.";
-  fareBreakdownRoute.textContent = "Try another vehicle mode or nearby places.";
   fareStats.hidden = true;
   fareMeta.textContent = "";
+  if (!fareBreakdown) {
+    fareRouteLabel.textContent = "No route found for this vehicle mode. Try another mode or nearby places.";
+    return;
+  }
+  fareBreakdownRoute.textContent = "Try another vehicle mode or nearby places.";
   fareBreakdown.replaceChildren();
 
   addTextElement(fareBreakdown, "p", "fare-empty", "No transit route found for this vehicle mode. Try the other mode or nearby places.");
@@ -144,12 +152,14 @@ function renderEstimate(data, from, to) {
   fareTotal.setAttribute("aria-label", route.fare_summary?.aria_label || `Estimated fare ${regularFare}`);
   renderDiscounts(route.discounted_fares);
   fareRouteLabel.textContent = `${routeNames} · About ${route.duration_min} min`;
-  fareBreakdownRoute.textContent = routeNames;
   fareStats.hidden = false;
   document.querySelector("#fare-distance").textContent = formatDistance(route.distance_meters);
   document.querySelector("#fare-transfers").textContent =
     `${route.transfers} ${route.transfers === 1 ? "transfer" : "transfers"}`;
-  renderSegments(route.legs);
+  if (fareBreakdown) {
+    fareBreakdownRoute.textContent = routeNames;
+    renderSegments(route.legs);
+  }
 
   const meta = data.meta || {};
   const sourceNote = route.fare_summary?.source_note || "Fares are estimates and may change.";
@@ -186,6 +196,7 @@ async function estimate() {
     });
     const data = await response.json();
     if (!response.ok || !data.ok) {
+      clearEstimate();
       setError(data.error || "Could not estimate the fare. Try again.");
       return;
     }
@@ -196,6 +207,7 @@ async function estimate() {
 
     renderEstimate(data, from, to);
   } catch (error) {
+    clearEstimate();
     setError(error.message || "Could not reach the server. Try again.");
   } finally {
     fareSubmit.disabled = false;
@@ -222,11 +234,19 @@ fareForm?.addEventListener("submit", (event) => {
   estimate();
 });
 
+const fareModeChoices = {
+  traditional: ["jeepney"],
+  modern: ["modern_jeepney", "bus"],
+  "modern-jeep": ["modern_jeepney"],
+  bus: ["bus"],
+};
+const selectedFareMode = fareForm?.querySelector('[data-fare-mode][aria-pressed="true"]');
+if (selectedFareMode) preferredModes = fareModeChoices[selectedFareMode.dataset.fareMode];
+
 document.querySelectorAll("[data-fare-mode]").forEach((button) => {
   button.addEventListener("click", () => {
-    preferredModes = button.dataset.fareMode === "traditional"
-      ? ["jeepney"]
-      : ["modern_jeepney", "bus"];
+    if (fareSubmit.disabled) return;
+    preferredModes = fareModeChoices[button.dataset.fareMode];
     document.querySelectorAll("[data-fare-mode]").forEach((option) => {
       const selected = option === button;
       option.classList.toggle("is-selected", selected);
@@ -274,3 +294,28 @@ document.querySelectorAll("[data-origin][data-destination]").forEach((button) =>
     }
   });
 });
+
+const activeFareSources = document.querySelector("#active-fare-sources");
+if (activeFareSources) {
+  fetch("/api/fares/active").then((response) => {
+    if (!response.ok) throw new Error();
+    return response.json();
+  }).then(({ fares }) => {
+    const references = [];
+    for (const fare of fares) {
+      const row = [...document.querySelectorAll("[data-fare-reference]")].find(
+        (record) => record.dataset.fareReference === fare.mode,
+      );
+      if (!row) continue;
+      row.cells[1].textContent = fare.model === "fixed"
+        ? `${formatFare(fare.fixed_fare)} flat`
+        : `${formatFare(fare.base_fare)} for the first ${fare.base_distance_km} km`;
+      row.cells[2].textContent = fare.model === "fixed" ? "—" : `+${formatFare(fare.per_km_rate)} / km`;
+      if (fare.ac_surcharge) row.cells[2].textContent += ` + ${formatFare(fare.ac_surcharge)} AC`;
+      const lastUpdated = new Date(fare.verified_at);
+      const date = lastUpdated.toLocaleDateString("en-PH", { timeZone: "Asia/Manila" });
+      references.push(`${row.cells[0].textContent} · ${fare.source} · Updated ${date}`);
+    }
+    activeFareSources.textContent = references.join(" | ");
+  }).catch(() => { activeFareSources.textContent = "Could not load the latest fare references."; });
+}

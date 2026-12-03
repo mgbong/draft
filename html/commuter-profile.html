@@ -140,11 +140,21 @@
   <link rel="stylesheet" href="../css/route-info.css" />
   <link rel="stylesheet" href="../css/biyahero-theme.css" />
   <link rel="stylesheet" href="../css/biyahero-design.css" />
+{% if commuter_nav %}
+  <link rel="stylesheet" href="../css/index.css">
+  <link rel="stylesheet" href="../css/report-page.css">
+  <link rel="stylesheet" href="../css/commuter-dashboard.css">
+{% endif %}
 </head>
-<body class="sm-body">
+<body class="sm-body{% if commuter_nav %} commuter-dashboard{% endif %}">
   <a class="sm-skip" href="#main">Skip to content</a>
 
+  {% if commuter_nav %}
+    {% include "html/partials/commuter-header.html" %}
+  {% endif %}
+
   <div class="sm-page" id="app-shell">
+    {% if not commuter_nav %}
     <header class="sm-header site-nav">
       <a class="sm-logo" href="dashboard.html" aria-label="Biyahero home">
         <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
@@ -174,6 +184,7 @@
         <a class="site-nav-action" href="plan-trip.html">Plan a Trip</a>
       </div>
     </header>
+    {% endif %}
 
     <main class="sm-main" id="main" tabindex="-1">
       <section class="sm-page-hero" aria-labelledby="page-hero-title">
@@ -184,7 +195,7 @@
           <p class="sm-page-hero__sub">Optional account details. You can plan trips as a guest — log in mainly to send realtime reports.</p>
           <div class="sm-page-hero__actions">
             <a class="sm-btn sm-btn--orange" href="plan-trip.html">Plan a Trip <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
-            <a class="sm-btn sm-btn--glass" href="dashboard.html">Back Home <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
+            <a class="sm-btn sm-btn--glass" href="{{ 'CommuterDashboard.html' if commuter_nav else 'dashboard.html' }}">Back Home <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
           </div>
         </div>
       </section>

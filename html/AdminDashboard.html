@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Dashboard | Biyahero</title>
+  <link rel="preconnect" href="https://fonts.cdnfonts.com">
+  <link href="https://fonts.cdnfonts.com/css/mona-sans" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="../css/shared.css">
+  <link rel="stylesheet" href="../css/commuter.css">
+  <link rel="stylesheet" href="../css/sm-shell.css">
+  <link rel="stylesheet" href="../css/biyahero-theme.css">
+  <link rel="stylesheet" href="../css/biyahero-design.css">
+  <link rel="stylesheet" href="../css/index.css">
+  <link rel="stylesheet" href="../css/report-page.css">
+  <link rel="stylesheet" href="../css/commuter-dashboard.css">
+  <link rel="stylesheet" href="../css/route-info.css">
+</head>
+<body class="sm-body commuter-dashboard admin-dashboard">
+  <a class="sm-skip" href="#main">Skip to content</a>
+  <header class="site-header landing-header commuter-header">
+    <div class="header-inner landing-nav">
+      <a class="brand" href="AdminDashboard.html" aria-label="Biyahero admin dashboard">
+        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
+        <span>Biyahero</span>
+      </a>
+      <div class="landing-nav-actions">
+        <details class="commuter-account">
+          <summary class="report-button"><span class="user-avatar" aria-hidden="true">{{ admin_user.initials }}</span><span class="user-name">{{ admin_user.fullname }}</span></summary>
+          <nav class="commuter-account-links report-card" aria-label="Account">
+            <a class="report-button" href="AdminDashboard.html">Dashboard</a>
+            <a class="report-button" href="commuter-profile.html">Profile</a>
+            <button class="report-button btn-logout" type="button">Log out</button>
+          </nav>
+        </details>
+      </div>
+    </div>
+  </header>
+  <main class="report-page commuter-content" id="main" tabindex="-1">
+    <header class="report-hero"><h1>Admin Dashboard</h1><p>Review commuter reports and manage the Naga to Mandaue service area.</p></header>
+    <div class="admin-layout">
+    <details class="commuter-navigation admin-section-nav" open>
+      <summary class="report-button">Dashboard sections</summary>
+      <nav class="commuter-actions" aria-label="Dashboard sections">
+      <a class="report-button" href="#overview">Overview</a>
+      <a class="report-button" href="#reports">Reports</a>
+      <a class="report-button" href="#advisories">Advisories</a>
+      {% if route_editor %}
+      <a class="report-button" href="#fares">Fares</a>
+      <a class="report-button" href="#routes">Routes</a>
+      {% endif %}
+      <a class="report-button" href="#coverage">Coverage</a>
+      {% if full_admin %}
+      <a class="report-button" href="#accounts">Users</a>
+      <a class="report-button" href="#audit">Audit log</a>
+      {% endif %}
+      </nav>
+    </details>
+    <div class="admin-sections">
+    <section class="report-card admin-overview" id="overview" aria-labelledby="admin-overview-heading">
+      <h2 id="admin-overview-heading">Overview</h2>
+      <p id="overview-status" role="status">Loading overview…</p>
+      <div id="admin-counts" class="admin-overview-counts"></div>
+      <div class="admin-overview-block" aria-labelledby="admin-attention-heading">
+        <h3 id="admin-attention-heading">Needs attention</h3>
+        <div id="admin-attention"></div>
+      </div>
+      {% if full_admin %}
+      <div class="admin-overview-block" aria-labelledby="admin-activity-heading">
+        <h3 id="admin-activity-heading">Recent activity</h3>
+        <ul id="admin-activity" class="commuter-list"></ul>
+      </div>
+      {% endif %}
+    </section>
+    <p id="staff-status" role="status">Loading staff tools?</p>
+    <div class="staff-grid" hidden>
+          <section id="reports" class="staff-panel" aria-labelledby="rep-title">
+            <h2 id="rep-title">Report queue</h2>
+            <div class="admin-fields">
+              <label>Search reports <input id="rep-q" placeholder="Tracking ID or route code"></label>
+              <label>Report status <select id="rep-status">
+                <option value="">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="under_review">Under review</option>
+                <option value="needs_more_info">Needs more info</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+                <option value="resolved">Resolved</option>
+                <option value="published">Published</option>
+              </select></label>
+              <label>Category <select id="rep-category"><option value="">All categories</option><option value="incorrect_stop">Incorrect stop</option><option value="route_change">Route change</option><option value="outdated_fare">Outdated fare</option><option value="service_disruption">Road closure or delay</option></select></label>
+              <label>Since <input type="date" id="rep-date"></label>
+              <label>Area <select id="rep-lgu"><option value="">All LGUs</option>{% for lgu in lgus %}<option>{{ lgu }}</option>{% endfor %}</select></label>
+              <div class="admin-actions admin-form-actions"><button type="button" class="report-button" id="rep-reload">Refresh reports</button></div>
+            </div>
+            <div id="report-queue" class="admin-record-list"></div>
+            <p id="report-message" role="status"></p>
+            <p id="report-analytics" role="status"></p>
+            <div class="admin-actions">
+              <a class="report-button" id="rep-all" href="#reports" hidden>Show all reports</a>
+              <button class="report-button" id="rep-previous" type="button" disabled>Previous</button>
+              <button class="report-button" id="rep-next" type="button" disabled>Next</button>
+            </div>
+          </section>
+          <section id="advisories" class="staff-panel" aria-labelledby="adv-title">
+            <h2 id="adv-title">Traffic advisory</h2>
+            <p class="staff-hint">General delays, closures, weather — not a verified path change.</p>
+            <form id="adv-form">
+              <label>Type
+                <select id="adv-type" required>
+                  <option value="delay">Delay</option>
+                  <option value="road_closure">Road closure</option>
+                  <option value="service_suspension">Service suspension</option>
+                  <option value="reduced_frequency">Reduced frequency</option>
+                  <option value="weather">Weather</option>
+                  <option value="special_event">Special event</option>
+                </select>
+              </label>
+              <label>Severity
+                <select id="adv-sev" required>
+                  <option value="info">Info</option>
+                  <option value="warning" selected>Warning</option>
+                  <option value="critical">Critical</option>
+                </select>
+              </label>
+              <label>Title <input id="adv-title-in" required /></label>
+              <label>Description <textarea id="adv-desc" required></textarea></label>
+              <label>Affected routes <select id="adv-routes" multiple size="4"></select></label>
+              <label>Area <select id="adv-area"><option value="">Any area</option>{% for lgu in lgus %}<option>{{ lgu }}</option>{% endfor %}</select></label>
+              <label>Source
+                <select id="adv-source">
+                  <option value="operator">Operator desk</option>
+                  <option value="lgu">City / LGU notice</option>
+                  <option value="community">Community report</option>
+                  <option value="admin">Biyahero admin</option>
+                </select>
+              </label>
+              <label>Source URL <input id="adv-url" type="url"></label>
+              <label>Save as <select id="adv-status"><option value="draft">Draft</option><option value="published">Published</option></select></label>
+              <label>Starts (UTC ISO) <input id="adv-start" placeholder="2026-11-21T00:00:00Z" required /></label>
+              <label>Ends (optional) <input id="adv-end" /></label>
+              <div class="admin-actions admin-form-actions"><button type="submit" class="report-button report-primary">Save advisory</button></div>
+            </form>
+            <p id="adv-msg" role="status"></p>
+          </section>
+          <section class="staff-panel" aria-labelledby="rr-title">
+            <h2 id="rr-title">Verified route change</h2>
+            <p class="staff-hint">Use this for a reviewed path or stop change. Route admin access is checked by the server.</p>
+            <form id="rr-form">
+              <label>Route code <input id="rr-code" placeholder="01K" required /></label>
+              <label>Change type
+                <select id="rr-type" required>
+                  <option value="temporary">Temporary</option>
+                  <option value="permanent">Permanent</option>
+                </select>
+              </label>
+              <label>Title <input id="rr-title-in" required /></label>
+              <label>Description <textarea id="rr-desc"></textarea></label>
+              <label>Detour stops (use |) <input id="rr-detour" placeholder="Colon | Ayala | IT Park" required /></label>
+              <label>Original stops (optional |) <input id="rr-original" placeholder="Colon | Fuente | Ayala" /></label>
+              <label>Source
+                <select id="rr-source">
+                  <option value="admin">Biyahero admin</option>
+                  <option value="operator">Operator desk</option>
+                  <option value="lgu">City / LGU notice</option>
+                </select>
+              </label>
+              <label>Source URL <input id="rr-url" type="url"></label>
+              <label>Save as <select id="rr-status"><option value="draft">Draft</option><option value="published">Published</option></select></label>
+              <label>Starts (UTC ISO) <input id="rr-start" placeholder="2026-11-21T00:00:00Z" required /></label>
+              <label>Ends (optional) <input id="rr-end" /></label>
+              <label class="staff-check"><input type="checkbox" id="rr-ufn" /> Until further notice</label>
+              <div class="admin-actions admin-form-actions"><button type="submit" class="report-button report-primary">Save route change</button></div>
+            </form>
+            <p id="rr-msg" role="status"></p>
+          </section>
+          <section class="staff-panel" aria-labelledby="q-title">
+            <h2 id="q-title">Approval queue</h2>
+            <div id="approval-queue" class="admin-record-list">Loading…</div>
+          </section>
+          <section class="staff-panel" id="admin-updates" aria-labelledby="update-manage-title">
+            <h2 id="update-manage-title">Published updates</h2>
+            <p class="staff-hint">Edit a title or note, or archive an old update.</p>
+            <div id="update-list" class="admin-record-list">Loading…</div>
+            <p role="status"></p>
+          </section>
+{% if route_editor %}
+          <section id="fares" class="staff-panel" aria-labelledby="fare-manage-title">
+            <h2 id="fare-manage-title">Fare rules</h2>
+            <p class="staff-hint">Save fare data with its source and check date.</p>
+            <form id="fare-form">
+              <label>Travel type <select id="fare-mode"><option value="jeepney">Jeepney</option><option value="modern_jeepney">Modern jeepney</option><option value="bus">Bus</option></select></label>
+              <label>Fare model <select id="fare-model"><option value="fixed">Fixed fare</option><option value="distance">Distance fare</option></select></label>
+              <label data-fare-fields="fixed">Fixed fare (₱) <input id="fare-fixed" type="number" min="0" step="0.01" /></label>
+              <label data-fare-fields="distance">Base fare (₱) <input id="fare-base" type="number" min="0" step="0.01" /></label>
+              <label data-fare-fields="distance">Base distance (km) <input id="fare-distance" type="number" min="0" step="0.1" /></label>
+              <label data-fare-fields="distance">Fare per km (₱) <input id="fare-rate" type="number" min="0" step="0.01" /></label>
+              <label>Starts on <input id="fare-from" type="date" required /></label>
+              <label>Source <input id="fare-source" maxlength="200" required /></label>
+              <label>Editor note <input id="fare-note" maxlength="500"></label>
+              <label>AC surcharge <input id="fare-ac" type="number" min="0" step="0.01" value="0"></label>
+              <label>Save as <select id="fare-status"><option value="draft">Draft</option><option value="active">Publish</option></select></label>
+              <div class="admin-actions admin-form-actions">
+                <button type="submit" class="report-button report-primary">Add fare rule</button>
+                <button type="button" class="report-button" id="fare-preview-button">Preview fares</button>
+              </div>
+              <ul id="admin-fare-preview" aria-live="polite"></ul>
+            </form>
+            <p id="fare-msg" role="status"></p><div id="fare-list" class="admin-record-list"></div>
+          </section>
+          <section id="routes" class="staff-panel" aria-labelledby="routes-manage-title">
+            <h2 id="routes-manage-title">Routes</h2>
+            <p class="staff-hint">Add a route, or change its details and stops.</p>
+            <form id="route-form">
+              <label>Route code <input id="route-code" maxlength="24" placeholder="01K" required /></label>
+              <label>Route name <input id="route-name" maxlength="120" required /></label>
+              <label>Travel type <select id="route-mode"><option value="jeepney">Jeepney</option><option value="modern_jeepney">Modern jeepney</option><option value="bus">Bus</option></select></label>
+              <label>Start terminal <input id="route-start" maxlength="160" /></label>
+              <label>End terminal <input id="route-end" maxlength="160" /></label>
+              <label>Fare note <input id="route-fare" maxlength="500" /></label>
+              <label>Route notes <textarea id="route-description" maxlength="2000"></textarea></label>
+              <div class="admin-actions admin-form-actions"><button type="submit" class="report-button report-primary">Add route</button></div>
+            </form>
+            <p id="route-msg" role="status"></p>
+            <div class="admin-fields">
+              <label>Route area <select id="route-lgu"><option value="">All LGUs</option>{% for lgu in lgus %}<option>{{ lgu }}</option>{% endfor %}</select></label>
+            </div>
+            <div id="route-list" class="admin-record-list"></div>
+          </section>
+          <section class="staff-panel" aria-labelledby="stops-manage-title">
+            <h2 id="stops-manage-title">Stops</h2>
+            <form id="stop-form">
+              <label>Stop name <input id="stop-name" maxlength="120" required /></label>
+              <label>Latitude <input id="stop-lat" type="number" min="-90" max="90" step="any" required /></label>
+              <label>Longitude <input id="stop-lng" type="number" min="-180" max="180" step="any" required /></label>
+              <label>City <input id="stop-city" maxlength="80" /></label>
+              <label>Barangay <input id="stop-barangay" maxlength="80" /></label>
+              <label>Nearby landmark <input id="stop-landmark" maxlength="160" /></label>
+              <div class="admin-actions admin-form-actions"><button type="submit" class="report-button report-primary">Add stop</button></div>
+            </form>
+            <p id="stop-msg" role="status"></p><div class="admin-fields"><label>Stop area <select id="stop-lgu"><option value="">All LGUs</option>{% for lgu in lgus %}<option>{{ lgu }}</option>{% endfor %}</select></label></div><div id="stop-list" class="admin-record-list"></div>
+          </section>
+{% endif %}
+    </div>
+    <section class="report-card" id="coverage">
+      <h2>Service area and route confidence</h2>
+      <p>Includes draft routes and stops recorded so far. Areas with no current verification appear first.</p>
+      <ul id="admin-coverage" class="commuter-list"></ul>
+    </section>
+    {% if full_admin %}
+        <p id="admin-status" role="status">Checking access…</p>
+        <div class="staff-grid" id="admin-grid" hidden>
+          <section class="staff-panel" id="accounts"><h2>Users</h2>
+            <div class="admin-fields">
+              <label>Search accounts <input id="admin-user-search" type="search"></label>
+              <label>Role <select id="admin-user-role"><option value="">All roles</option><option value="passenger">Commuter</option><option value="route_admin">Staff</option><option value="system_admin">Admin</option></select></label>
+              <label>Status <select id="admin-user-active"><option value="">All accounts</option><option value="1">Active</option><option value="0">Inactive</option></select></label>
+            </div>
+            <p id="admin-user-message" role="status"></p>
+            <div id="admin-users" class="admin-record-list">Loading…</div>
+          </section>
+          <section class="staff-panel"><h2>System setting</h2><form id="setting-form"><label>Setting name<input id="setting-key" maxlength="80" required></label><label>Value<input id="setting-value" maxlength="500" required></label><div class="admin-actions admin-form-actions"><button type="submit" class="report-button report-primary">Save setting</button></div></form><p id="setting-status" role="status"></p><div id="settings-list"></div></section>
+          <section class="staff-panel" id="audit"><h2>Audit history</h2>
+            <div class="admin-fields">
+            <label>Record type<input id="audit-entity" placeholder="user, report, fare_rule"></label>
+            <label>Action<input id="audit-action" placeholder="role_change, report_review"></label>
+            <label>Actor ID<input id="audit-actor" type="number" min="1"></label>
+            <label>From<input id="audit-from" type="date"></label>
+            <label>To<input id="audit-to" type="date"></label>
+            </div>
+            <div class="admin-actions">
+              <button class="report-button" id="audit-reload">Refresh</button>
+              <a class="report-button" id="audit-export" href="/api/admin/audit-logs?format=csv">Download CSV</a>
+            </div>
+            <div id="audit-list" class="admin-record-list"></div>
+          </section>
+        </div>
+
+    {% endif %}
+    </div>
+    </div>
+    <dialog class="report-card admin-publish-dialog" id="admin-publish-preview" aria-labelledby="admin-publish-title">
+      <h2 id="admin-publish-title">Preview before publishing</h2>
+      <div id="admin-publish-content"></div>
+      <form method="dialog" class="admin-actions">
+        <button class="report-button" value="cancel" autofocus>Go back</button>
+        <button class="report-button" value="draft" id="admin-preview-save-draft" hidden>Save draft</button>
+        <button class="report-button report-primary" value="publish">Publish</button>
+      </form>
+    </dialog>
+  </main>
+  <footer class="landing-footer">
+    <p>© 2026 Biyahero · Built for Metro Cebu Commuters</p>
+  </footer>
+  <script src="../js/user-soft.js"></script>
+  <script src="../js/staff-desk.js"></script>
+  {% if full_admin %}<script src="../js/system-admin.js"></script>{% endif %}
+  <script src="../js/admin-dashboard.js"></script>
+</body>
+</html>

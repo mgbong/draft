@@ -6,6 +6,20 @@
  * Does NOT redirect guests to login.
  */
 
+const commuterNavigation = document.querySelector(".commuter-navigation");
+if (commuterNavigation) {
+  const mobile = window.matchMedia("(max-width: 767px)");
+  function sizeCommuterNavigation() {
+    commuterNavigation.classList.toggle("is-collapsible", mobile.matches);
+    commuterNavigation.open = !mobile.matches;
+  }
+  mobile.addEventListener("change", sizeCommuterNavigation);
+  sizeCommuterNavigation();
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) location.reload();
+  });
+}
+
 window.biyaheroSessionReady = (async function () {
   let user = null;
   let verifiedUser = null;
@@ -53,6 +67,13 @@ window.biyaheroSessionReady = (async function () {
           routeLink.textContent = "Route desk";
           links.append(routeLink);
         }
+      } else {
+        const dashboard = accountLink.cloneNode(false);
+        dashboard.href = "CommuterDashboard.html";
+        dashboard.textContent = "Dashboard";
+        dashboard.classList.remove("is-active");
+        dashboard.removeAttribute("aria-current");
+        links.prepend(dashboard);
       }
       template.replaceWith(links);
     });

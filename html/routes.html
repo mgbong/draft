@@ -13,38 +13,22 @@
   <link rel="stylesheet" href="../css/route-info.css" />
   <link rel="stylesheet" href="../css/biyahero-theme.css" />
   <link rel="stylesheet" href="../css/biyahero-design.css" />
+  <link rel="stylesheet" href="../css/index.css">
+{% if commuter_nav %}
+  <link rel="stylesheet" href="../css/report-page.css">
+  <link rel="stylesheet" href="../css/commuter-dashboard.css">
+{% endif %}
 </head>
-<body class="sm-body">
+<body class="sm-body{% if commuter_nav %} commuter-dashboard{% endif %}">
   <a class="sm-skip" href="#main">Skip to content</a>
 
+  {% if commuter_nav %}
+    {% include "html/partials/commuter-header.html" %}
+  {% else %}
+    {% include "html/partials/guest-header.html" %}
+  {% endif %}
+
   <div class="sm-page" id="app-shell">
-    <header class="sm-header site-nav">
-      <a class="sm-logo" href="/" aria-label="Biyahero home">
-        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
-        <span>Biyahero</span>
-      </a>
-      <nav class="sm-pillnav site-nav-links" aria-label="Main menu">
-        <a href="dashboard.html" class="sm-pillnav__item">Home</a>
-        <a href="plan-trip.html" class="sm-pillnav__item">Plan a Trip</a>
-        <a href="routes.html" class="sm-pillnav__item is-active" aria-current="page">Routes</a>
-        <a href="fare-guide.html" class="sm-pillnav__item">Fares</a>
-        <a href="updates.html" class="sm-pillnav__item">Updates</a>
-        <a href="report.html" class="sm-pillnav__item">Report issue</a>
-        <template data-account-nav>
-          <a href="commuter-profile.html" class="sm-pillnav__item">Profile</a>
-        </template>
-      </nav>
-      <div class="sm-header__right site-nav-actions">
-        <div class="sm-user user-chip" title="Your account" hidden>
-          <div class="sm-user__avatar user-avatar" aria-hidden="true">??</div>
-          <span class="sm-user__name user-name">Loading…</span>
-        </div>
-        <button type="button" class="sm-iconbtn btn-logout" aria-label="Log in">
-          <i class="ri-login-box-line" aria-hidden="true"></i><span data-session-action>Log in</span>
-        </button>
-        <a class="site-nav-action" href="plan-trip.html">Plan a Trip</a>
-      </div>
-    </header>
 
     <main class="sm-main" id="main" tabindex="-1">
       <section class="sm-page-hero" aria-labelledby="page-hero-title">
@@ -52,7 +36,7 @@
         <div class="sm-page-hero__copy">
 
           <h1 class="sm-page-hero__title" id="page-hero-title">Routes</h1>
-          <p class="sm-page-hero__sub">Browse jeepney and bus lines. No account needed.</p>
+          <p class="sm-page-hero__sub">Browse jeepney and bus lines in the City of Naga to Mandaue service area.</p>
           <div class="sm-page-hero__actions">
             <a class="sm-btn sm-btn--orange" href="plan-trip.html">Plan a Trip <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
             <a class="sm-btn sm-btn--glass" href="updates.html">View Advisories <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>

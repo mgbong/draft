@@ -19,38 +19,25 @@
   <link rel="stylesheet" href="../css/plan-trip-page.css">
   <link rel="stylesheet" href="../css/biyahero-design.css">
   <link rel="stylesheet" href="../css/index.css">
+  {% if commuter_planner %}
+  <link rel="stylesheet" href="../css/report-page.css">
+  <link rel="stylesheet" href="../css/commuter-dashboard.css">
+  {% endif %}
 </head>
 
-<body class="sm-body trip-plan-body">
+<body class="sm-body trip-plan-body{% if commuter_planner %} commuter-dashboard{% endif %}">
   <a class="sm-skip trip-skip" href="#main">Skip to route planner</a>
 
-  <header class="site-header landing-header">
-    <div class="header-inner landing-nav">
-      <a class="brand" href="/" aria-label="Biyahero home">
-        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
-        <span>Biyahero</span>
-      </a>
-
-      <nav class="site-nav-links landing-nav-links" aria-label="Main navigation">
-        <a href="/">Home</a>
-        <a href="plan-trip.html" aria-current="page">Plan a trip</a>
-        <a href="routes.html">Routes</a>
-        <a href="fare-guide.html">Fares</a>
-        <a href="updates.html">Updates</a>
-        <a href="report.html">Report an issue</a>
-      </nav>
-
-      <div class="landing-nav-actions">
-        <a class="landing-login" href="login.html">Log in</a>
-        <a class="site-nav-action landing-plan" href="plan-trip.html">Plan a Trip</a>
-      </div>
-    </div>
-  </header>
+  {% if commuter_planner %}
+    {% include "html/partials/commuter-header.html" %}
+  {% else %}
+  {% include "html/partials/guest-header.html" %}
+  {% endif %}
 
   <main class="sm-main trip-main" id="main" tabindex="-1">
     <section class="trip-intro" aria-labelledby="page-hero-title">
       <h1 id="page-hero-title">Plan a <span class="trip-intro-accent">trip</span></h1>
-      <p class="trip-coverage"><span aria-hidden="true"></span>5-LGU coverage · Cebu City • Mandaue • Lapu-Lapu • Talisay • Minglanilla</p>
+      <p class="trip-coverage"><span aria-hidden="true"></span>City of Naga to Mandaue · 6 LGUs</p>
     </section>
 
     <div class="trip-workspace">
@@ -148,13 +135,13 @@
             <button type="button" class="trip-clear-all" id="clear-trip">Clear</button>
           </div>
         </form>
-        <div class="trip-presets" aria-label="5-LGU presets">
-          <span>5-LGU presets</span>
+        <div class="trip-presets" aria-label="Suggested trips">
+          <span>Suggested trips</span>
           <button type="button" data-trip-preset data-from="Colon Street" data-to="SM City Cebu">Colon → SM City</button>
           <button type="button" data-trip-preset data-from="IT Park" data-to="Parkmall">IT Park → Parkmall</button>
           <button type="button" data-trip-preset data-from="Tabunok" data-to="Fuente Osmeña Circle">Talisay → Fuente</button>
           <button type="button" data-trip-preset data-from="Minglanilla Municipal Hall" data-to="Basak Pardo">Minglanilla → Basak</button>
-          <button type="button" data-trip-preset data-from="Mactan-Cebu International Airport" data-to="SM City Cebu">Lapu-Lapu → SM City</button>
+          <button type="button" data-trip-preset data-from="City of Naga Proper" data-to="Cebu South Bus Terminal">Naga → South Bus Terminal</button>
         </div>
       </section>
 

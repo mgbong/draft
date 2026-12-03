@@ -55,9 +55,13 @@ def lines_for_planner(conn, *, verified_fares_only=False) -> list[dict]:
     Apply active temporary/permanent reroutes to stop lists.
     """
     from services import route_info as ri
+    from services.trip_coverage import covered_places, route_lgus
+
+    coverage_stops = {place["name"] for place in covered_places(locations_for_search(conn))}
 
     rows = conn.execute(
         """SELECT * FROM ri_routes WHERE status = 'published'
+           AND (effective_date IS NULL OR effective_date <= date('now','+8 hours'))
            AND mode IN ('jeepney', 'modern_jeepney', 'bus') ORDER BY code"""
     ).fetchall()
     reroutes = ri.list_active_reroutes(conn)
@@ -67,7 +71,7 @@ def lines_for_planner(conn, *, verified_fares_only=False) -> list[dict]:
         fare_rules = [dict(rule) for rule in conn.execute(
             """SELECT f.*, r.code AS line_code, f.verified_at AS last_updated
                FROM ri_fare_rules f LEFT JOIN ri_routes r ON r.id = f.route_id
-               WHERE f.route_id IS NULL OR (r.code IS NOT NULL AND r.mode = f.mode)"""
+               WHERE f.rule_status='active' AND (f.route_id IS NULL OR (r.code IS NOT NULL AND r.mode = f.mode))"""
         )]
     lines = []
     for row in rows:
@@ -84,11 +88,13 @@ def lines_for_planner(conn, *, verified_fares_only=False) -> list[dict]:
         }
         detour = next((change["detour_stops"] for change in changes if change["detour_stops"]), None)
         stops = conn.execute(
-            """SELECT s.name FROM ri_route_stops rs
+            """SELECT s.name,s.lat,s.lng FROM ri_route_stops rs
                JOIN ri_stops s ON s.id = rs.stop_id
                WHERE rs.route_id=? ORDER BY rs.stop_order""",
             (row["id"],),
         ).fetchall()
+        if not route_lgus(stops) or (detour and not set(detour) <= coverage_stops):
+            continue
         confirmed = bool(row["verified"] and row["verified_at"] and row["created_by_role"] != "system")
         verification = "Pending verification"
         if confirmed:

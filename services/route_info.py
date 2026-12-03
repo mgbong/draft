@@ -260,7 +260,8 @@ def _route_row(conn, row) -> dict:
         except json.JSONDecodeError:
             geom = None
 
-    verified = bool(row["verified"]) and row["status"] == "published"
+    from services.trip_coverage import route_lgus
+    verified = bool(row["verified"] and row["source_url"]) and row["status"] == "published"
     return {
         "id":           row["id"],
         "code":         row["code"],
@@ -270,12 +271,14 @@ def _route_row(conn, row) -> dict:
         "operator":     row["operator_name"],
         "terminals":    {"start": row["terminal_start"], "end": row["terminal_end"]},
         "stops":        [dict(s) for s in stops],
+        "lgus":         route_lgus(stops),
         "geometry":     geom,
         "hours":        {"from": row["hours_from"], "to": row["hours_to"]},
         "frequency_min":    row["frequency_min"],
         "fare_reference":   row["fare_reference"],
         "status":           row["status"],
         "verified":         verified,
+        "confidence":       "verified" if verified else (row["confidence"] if "confidence" in row.keys() else "unverified"),
         "verification": {
             "badge": "Verified" if verified else "Unverified",
             "by":    row["verified_by"] if verified else None,
@@ -291,13 +294,16 @@ def _route_row(conn, row) -> dict:
 
 def list_published_routes(conn, q: str | None = None, stop: str | None = None) -> list[dict]:
     rows = conn.execute(
-        "SELECT * FROM ri_routes WHERE status='published' ORDER BY code"
+        """SELECT * FROM ri_routes WHERE status='published'
+           AND (effective_date IS NULL OR effective_date <= date('now','+8 hours')) ORDER BY code"""
     ).fetchall()
     out = []
     qn  = (q    or "").lower().strip()
     sn  = (stop or "").lower().strip()
     for row in rows:
         item      = _route_row(conn, row)
+        if not item["lgus"]:
+            continue
         blob      = f"{item['code']} {item['name']} {item['mode']}".lower()
         stop_blob = " ".join(s["name"].lower() for s in item["stops"])
         if qn and qn not in blob and qn not in stop_blob:
@@ -312,9 +318,12 @@ def get_route(conn, code: str, *, include_unpublished: bool = False) -> dict | N
     row = conn.execute("SELECT * FROM ri_routes WHERE code=?", (code,)).fetchone()
     if not row:
         return None
-    if not include_unpublished and row["status"] != "published":
+    if not include_unpublished and (row["status"] != "published" or
+            (row["effective_date"] and row["effective_date"] > datetime.now(timezone(timedelta(hours=8))).date().isoformat())):
         return None
     item = _route_row(conn, row)
+    if not include_unpublished and not item["lgus"]:
+        return None
     item["active_reroutes"]   = list_active_reroutes(conn, route_id=row["id"])
     item["active_advisories"] = list_active_advisories(conn, route_code=code)
     return item
@@ -374,6 +383,7 @@ def list_active_advisories(conn, route_code: str | None = None, history: bool = 
             "description":    row["description"],
             "affected_routes":codes,
             "affected_stops": row["affected_stops"],
+            "lgu":            row["lgu"] if "lgu" in row.keys() else None,
             "starts_at":      row["starts_at"],
             "ends_at":        row["ends_at"],
             "status":         row["status"],
@@ -523,9 +533,18 @@ def create_reroute(conn, data: dict, user: dict) -> tuple[dict | None, str | Non
         original = [s.strip() for s in original.split("|") if s.strip()]
     if len(detour) < 2:
         return None, "Detour needs at least 2 stops (separate names with |)."
+    from services.trip_coverage import COVERAGE_ERROR, city_at
+    stops = {row["name"]: city_at(row["lat"], row["lng"])
+             for row in conn.execute("SELECT name,lat,lng FROM ri_stops")}
+    if any(not stops.get(name) for name in detour):
+        return None, COVERAGE_ERROR
 
     # Admins publish immediately; operators save as draft
-    status = "published" if is_admin(user) else "draft"
+    status = data.get("status", "published" if is_admin(user) else "draft")
+    if status not in {"draft", "published"}:
+        return None, "Choose Draft or Published."
+    if status == "published" and not data.get("source_url"):
+        return None, "Add a source link before publishing a route change."
     src    = data.get("source_label") or ("admin" if is_admin(user) else "operator")
     now    = utc_now()
 
@@ -549,7 +568,6 @@ def create_reroute(conn, data: dict, user: dict) -> tuple[dict | None, str | Non
         ),
     )
     rid = cur.lastrowid
-    conn.commit()
     return {"id": rid, "status": status, "verified": status == "published"}, None
 
 
@@ -562,7 +580,16 @@ def create_advisory(conn, data: dict, user: dict) -> tuple[dict | None, str | No
     if not (data.get("title") and data.get("description") and data.get("starts_at")):
         return None, "Title, description, and start time are required."
 
-    status = "published" if is_admin(user) else "draft"
+    status = data.get("status", "published" if is_admin(user) else "draft")
+    if status not in {"draft", "published"}:
+        return None, "Choose Draft or Published."
+    try:
+        start = datetime.fromisoformat(data["starts_at"].replace("Z", "+00:00"))
+        end = datetime.fromisoformat(data["ends_at"].replace("Z", "+00:00")) if data.get("ends_at") else None
+        if start.tzinfo is None or (end and (end.tzinfo is None or end <= start)):
+            raise ValueError
+    except (AttributeError, TypeError, ValueError):
+        return None, "Enter a start time and a later end time, with a time zone."
     now    = utc_now()
 
     cur = conn.execute(
@@ -588,11 +615,11 @@ def create_advisory(conn, data: dict, user: dict) -> tuple[dict | None, str | No
         ),
     )
     aid = cur.lastrowid
-    conn.commit()
     return {"id": aid, "status": status}, None
 
 
-def review_entity(conn, entity_type: str, entity_id: int, approve: bool, user: dict, note: str = "") -> tuple[bool, str]:
+def review_entity(conn, entity_type: str, entity_id: int, approve: bool, user: dict, note: str = "",
+                  *, expected_updated_at: str | None = None) -> tuple[bool, str]:
     """Admin approves or rejects a draft reroute or advisory."""
     if not is_admin(user):
         return False, "Only admins can approve or reject."
@@ -608,13 +635,21 @@ def review_entity(conn, entity_type: str, entity_id: int, approve: bool, user: d
     row = conn.execute(f"SELECT * FROM {table} WHERE id=?", (entity_id,)).fetchone()
     if not row:
         return False, "Not found."
+    if expected_updated_at is not None and row["updated_at"] != expected_updated_at:
+        return False, "This draft changed. Open a fresh preview before publishing."
 
     now = utc_now()
     if approve:
+        if entity_type == "reroute" and not row["source_url"]:
+            return False, "Add a source link before publishing a route change."
         if entity_type == "route":
+            if user.get("role") != "system_admin" or not user.get("can_manage_routes"):
+                return False, "Admin route access is needed."
+            if not row["source_url"] or not _route_row(conn, row)["lgus"]:
+                return False, "Add a source link and at least two stops inside the service area."
             conn.execute(
                 """UPDATE ri_routes
-                   SET status='published', verified=1, verified_by=?,
+                   SET status='published', confidence='verified', verified=1, verified_by=?,
                        verified_at=?, last_reviewed_at=?, updated_at=?
                    WHERE id=?""",
                 (user.get("fullname"), now, now, now, entity_id),
@@ -626,6 +661,8 @@ def review_entity(conn, entity_type: str, entity_id: int, approve: bool, user: d
             )
         result = "approved"
     else:
+        if entity_type == "route" and (user.get("role") != "system_admin" or not user.get("can_manage_routes")):
+            return False, "Admin route access is needed."
         if not note.strip():
             return False, "A reject reason is required."
         conn.execute(
@@ -634,20 +671,23 @@ def review_entity(conn, entity_type: str, entity_id: int, approve: bool, user: d
         )
         result = "rejected"
 
-    conn.commit()
     return True, result
 
 
 def staff_queue(conn) -> dict:
     """Returns pending drafts for the staff review screen."""
     pending_routes = conn.execute(
-        "SELECT id, code, name, status, updated_at FROM ri_routes WHERE status IN ('draft','pending_review') ORDER BY updated_at DESC"
+        """SELECT id,code,name,terminal_start,terminal_end,description,source_url,status,updated_at
+           FROM ri_routes WHERE status IN ('draft','pending_review') ORDER BY updated_at DESC"""
     ).fetchall()
     pending_adv = conn.execute(
-        "SELECT id, title, severity, status, updated_at FROM ri_advisories WHERE status='draft' ORDER BY updated_at DESC"
+        """SELECT id,title,severity,description,affected_route_codes,lgu,starts_at,ends_at,source_label,source_url,status,updated_at
+           FROM ri_advisories WHERE status='draft' ORDER BY updated_at DESC"""
     ).fetchall()
     pending_reroutes = conn.execute(
-        "SELECT id, title, change_type, status, updated_at FROM ri_reroutes WHERE status='draft' ORDER BY updated_at DESC"
+        """SELECT a.id,a.title,a.change_type,a.description,a.detour_stops_json,a.starts_at,a.ends_at,a.source_label,
+           a.source_url,a.status,a.updated_at,r.code AS route_code
+           FROM ri_reroutes a JOIN ri_routes r ON r.id=a.route_id WHERE a.status='draft' ORDER BY a.updated_at DESC"""
     ).fetchall()
     return {
         "routes":   [dict(r) for r in pending_routes],

@@ -1,0 +1,24 @@
+<header class="landing-header guest-header">
+  <div class="landing-nav">
+    <a class="brand" href="/" aria-label="Biyahero home">
+      <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
+      <span>Biyahero</span>
+    </a>
+    <nav class="landing-nav-links" aria-label="Main navigation">
+      {% for page, url, label in [
+        ("home", "/", "Home"),
+        ("plan-trip.html", "/html/plan-trip.html", "Plan a Trip"),
+        ("routes.html", "/html/routes.html", "Routes"),
+        ("fare-guide.html", "/html/fare-guide.html", "Fares"),
+        ("updates.html", "/html/updates.html", "Updates"),
+        ("report.html", "/html/report.html", "Report an issue")
+      ] %}
+      <a href="{{ url }}"{% if guest_page == page %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="landing-nav-actions">
+      <a class="landing-login{% if guest_page not in ('home', 'plan-trip.html') %} btn-logout{% endif %}" href="/html/login.html"><span data-session-action>Log in</span></a>
+      <a class="landing-plan" href="/html/plan-trip.html">Plan a Trip</a>
+    </div>
+  </div>
+</header>

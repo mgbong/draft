@@ -69,6 +69,25 @@ body.landing-body {
   -webkit-backdrop-filter: blur(16px);
 }
 
+html:has(.guest-header) {
+  min-width: 0;
+  scrollbar-gutter: stable;
+}
+
+.guest-header {
+  font-family: var(--site-font);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.guest-header .landing-nav a {
+  text-decoration: none;
+}
+
+.guest-header .landing-nav-links a[aria-current="page"] {
+  font-weight: 650;
+}
+
 .landing-header .landing-nav {
   display: flex;
   flex-wrap: wrap;
