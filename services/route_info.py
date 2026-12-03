@@ -154,13 +154,14 @@ def clear_demo_content(conn) -> None:
     conn.commit()
 
 
-def seed_from_catalog(conn, transit_lines: list[dict], locations: list[dict], *, force: bool = False) -> None:
+def seed_from_catalog(conn, transit_lines: list[dict], locations: list[dict], *, force: bool = False,
+                      add_missing: bool = False) -> None:
     """
     Seed published routes and stops from transit_catalog.json.
     Idempotent — skips if data already exists unless force=True.
     """
     cur = conn.execute("SELECT COUNT(*) AS n FROM ri_routes")
-    if cur.fetchone()["n"] > 0 and not force:
+    if cur.fetchone()["n"] > 0 and not (force or add_missing):
         clear_demo_content(conn)
         return
 
@@ -188,6 +189,8 @@ def seed_from_catalog(conn, transit_lines: list[dict], locations: list[dict], *,
 
     # Insert each line as a published route
     for line in transit_lines:
+        if conn.execute("SELECT 1 FROM ri_routes WHERE code=?", (line["code"],)).fetchone():
+            continue
         stops = line.get("stops") or []
         geom  = []
         for sn in stops:
@@ -212,14 +215,14 @@ def seed_from_catalog(conn, transit_lines: list[dict], locations: list[dict], *,
             ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 line["code"], line["name"], line["mode"],
-                "Cebu transit operators",
+                line.get("operator_name") or "Cebu transit operators",
                 stops[0] if stops else None,
                 stops[-1] if stops else None,
                 hours_from, hours_to, freq,
                 f"₱{line.get('base_fare', 13)} base (estimate)",
                 json.dumps({"type": "LineString", "coordinates": geom}),
                 "published", 1, "Biyahero catalog", now,
-                "agency", None, now,
+                "agency", line.get("source_url"), now,
                 now, now, "system", "Catalog",
             ),
         )

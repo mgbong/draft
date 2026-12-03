@@ -118,6 +118,44 @@ class RoleSystemTests(unittest.TestCase):
             conn.execute("DELETE FROM audit_logs")
         conn.close()
 
+    def test_report_form_validation_and_private_followup(self):
+        payload = {
+            "category": "incorrect_stop", "route_code": "01K", "stop_name": "Pier 1",
+            "description": "The boarding point has moved beside Fort San Pedro.",
+            "contact": "commuter@example.com",
+        }
+        self.assertEqual(self.client.post("/api/reports", json=payload).status_code, 401)
+        self.sign_in("passenger")
+        for invalid in (
+            {"route_code": "", "stop_name": ""},
+            {"description": "x" * 401},
+            {"contact": "invalid contact"},
+        ):
+            self.assertEqual(self.client.post("/api/reports", json=payload | invalid).status_code, 400)
+
+        response = self.client.post("/api/reports", json=payload)
+        self.assertEqual(response.status_code, 200, response.get_data(as_text=True))
+        report_id = response.get_json()["report"]["id"]
+        report = self.client.get("/api/reports/mine").get_json()["reports"][0]
+        self.assertEqual(report["followup_contact"], payload["contact"])
+        self.assertEqual(report["timeline"][0]["to"], "pending")
+        self.assertEqual(self.client.post("/api/reports", json=payload).status_code, 409)
+
+        conn = server.get_db()
+        other_id = conn.execute(
+            "INSERT INTO users(fullname,email,password_hash,role) VALUES(?,?,?,?)",
+            ("Another Passenger", "another@test.local", generate_password_hash("test-password-123"), "passenger"),
+        ).lastrowid
+        conn.commit()
+        conn.close()
+        with self.client.session_transaction() as state:
+            state["user"] = {"id": other_id}
+        self.assertEqual(self.client.get("/api/reports/mine").get_json()["reports"], [])
+        self.assertEqual(self.client.get(f"/api/reports/{report_id}").status_code, 403)
+        similar = self.client.post("/api/reports", json=payload)
+        self.assertEqual(similar.status_code, 409)
+        self.assertNotIn("similar", similar.get_json())
+
     def test_report_review_does_not_edit_published_route(self):
         passenger_id = self.sign_in("passenger")
         conn = server.get_db()

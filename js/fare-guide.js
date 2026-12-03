@@ -1,113 +1,276 @@
-/**
- * fare-guide.js — live fare estimates via /api/fares/estimate
- */
 const fareForm = document.querySelector("#fare-form");
 const fareError = document.querySelector("#fare-error");
-const passengerType = document.querySelector("#passenger-type");
 const fareTotal = document.querySelector("#fare-total");
+const fareDiscountTotal = document.querySelector("#fare-discount-total");
+const fareDiscountNote = document.querySelector("#fare-discount-note");
 const fareRouteLabel = document.querySelector("#fare-route-label");
+const fareBreakdownRoute = document.querySelector("#fare-breakdown-route");
 const fareBreakdown = document.querySelector("#fare-breakdown");
 const fareMeta = document.querySelector("#fare-meta");
+const fareStats = document.querySelector("#fare-trip-stats");
+const fareSubmit = document.querySelector("#fare-submit");
+const fareSubmitLabel = document.querySelector("#fare-submit-label");
 
-function setError(msg) {
+let preferredModes = ["modern_jeepney", "bus"];
+
+function setError(message) {
   if (!fareError) return;
-  fareError.textContent = msg || "";
-  fareError.classList.toggle("is-visible", Boolean(msg));
+  fareError.textContent = message || "";
+  fareError.classList.toggle("is-visible", Boolean(message));
+}
+
+function formatFare(amount) {
+  return `₱${Number(amount).toFixed(2)}`;
+}
+
+function formatDistance(meters) {
+  const distance = Number(meters) || 0;
+  return distance >= 1000 ? `${(distance / 1000).toFixed(1)} km` : `${Math.round(distance)} m`;
+}
+
+function addTextElement(parent, tagName, className, text) {
+  const element = document.createElement(tagName);
+  if (className) element.className = className;
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+
+function clearEstimate(message = "Choose two places to see the route and fare details.") {
+  fareTotal.textContent = "—";
+  fareTotal.setAttribute("aria-label", "Regular fare not calculated");
+  fareDiscountTotal.textContent = "—";
+  fareDiscountTotal.setAttribute("aria-label", "Eligible discounted fare not calculated");
+  fareDiscountNote.textContent = "";
+  fareRouteLabel.textContent = "Choose From and To, then calculate.";
+  fareBreakdownRoute.textContent = "Route details will appear here.";
+  fareStats.hidden = true;
+  fareMeta.textContent = "";
+  fareBreakdown.replaceChildren();
+  addTextElement(fareBreakdown, "p", "fare-empty", message);
+}
+
+function showNoRoute(suggestions) {
+  fareTotal.textContent = "—";
+  fareTotal.setAttribute("aria-label", "No fare estimate available");
+  fareDiscountTotal.textContent = "—";
+  fareDiscountTotal.setAttribute("aria-label", "No discounted fare estimate available");
+  fareDiscountNote.textContent = "";
+  fareRouteLabel.textContent = "No route found for this trip.";
+  fareBreakdownRoute.textContent = "Try another vehicle mode or nearby places.";
+  fareStats.hidden = true;
+  fareMeta.textContent = "";
+  fareBreakdown.replaceChildren();
+
+  addTextElement(fareBreakdown, "p", "fare-empty", "No transit route found for this vehicle mode. Try the other mode or nearby places.");
+  if (suggestions.length) {
+    const list = document.createElement("ul");
+    list.className = "fare-suggestion-list";
+    suggestions.forEach((suggestion) => addTextElement(list, "li", "", suggestion));
+    fareBreakdown.append(list);
+  }
+}
+
+function renderDiscounts(discounts = {}) {
+  const entries = ["student", "senior", "pwd"].map((kind) => ({
+    label: kind === "pwd" ? "PWD" : kind[0].toUpperCase() + kind.slice(1),
+    fare: discounts[kind],
+  }));
+  const amounts = entries.map(({ fare }) => fare?.total_php);
+  const allKnown = amounts.every((amount) => amount != null && Number.isFinite(Number(amount)));
+  const sameAmount = allKnown && amounts.every((amount) => Number(amount) === Number(amounts[0]));
+  const complete = entries.every(({ fare }) => fare && !fare.partial);
+
+  if (sameAmount && complete) {
+    fareDiscountTotal.textContent = formatFare(amounts[0]);
+    fareDiscountTotal.setAttribute("aria-label", `Eligible discounted fare ${formatFare(amounts[0])}`);
+    fareDiscountNote.textContent = "With a valid discount ID.";
+    return;
+  }
+
+  const summaries = entries.map(({ label, fare }) => {
+    const value = fare?.total_php == null ? fare?.label || "Unavailable" : formatFare(fare.total_php);
+    return `${label}: ${value}`;
+  });
+  fareDiscountTotal.textContent = allKnown ? "Varies" : "Partial";
+  fareDiscountTotal.setAttribute("aria-label", `Eligible fares. ${summaries.join(". ")}`);
+  fareDiscountNote.textContent = summaries.join(" · ");
+}
+
+function renderSegments(legs = []) {
+  fareBreakdown.replaceChildren();
+  if (!legs.length) {
+    addTextElement(fareBreakdown, "p", "fare-empty", "Segment details are not available for this route.");
+    return;
+  }
+
+  legs
+    .filter((leg) => leg.type !== "walk" || Number(leg.distance_m) > 0)
+    .forEach((leg) => {
+      const segment = document.createElement("article");
+      segment.className = "fare-segment";
+      const main = document.createElement("div");
+      main.className = "fare-segment__main";
+
+      let modeLabel = leg.line_code || leg.line_name || "Traditional Jeep";
+      if (leg.mode === "modern_jeepney") modeLabel = leg.line_code || "Modern Jeep";
+      if (leg.mode === "bus") modeLabel = leg.line_code || "Bus";
+      if (leg.type === "walk") modeLabel = "Walk";
+      addTextElement(main, "span", "fare-segment__mode", modeLabel);
+
+      const from = leg.from_name || "Starting point";
+      const to = leg.to_name || "Next stop";
+      addTextElement(main, "strong", "fare-segment__route", `${from} → ${to}`);
+      if (leg.type !== "walk") {
+        addTextElement(main, "span", "fare-segment__fare", leg.fare?.label || "Fare unavailable");
+      }
+
+      addTextElement(segment, "div", "fare-segment__distance", formatDistance(leg.distance_m));
+      segment.prepend(main);
+      fareBreakdown.append(segment);
+    });
+}
+
+function renderEstimate(data, from, to) {
+  const route = data.route;
+  const routeNames = `${from.name} → ${to.name}`;
+  const regularFare = route.fare_summary?.partial
+    ? route.fare_summary.label
+    : route.fare_php == null
+      ? route.fare_label || "Fare unavailable"
+      : formatFare(route.fare_php);
+
+  fareTotal.textContent = regularFare;
+  fareTotal.setAttribute("aria-label", route.fare_summary?.aria_label || `Estimated fare ${regularFare}`);
+  renderDiscounts(route.discounted_fares);
+  fareRouteLabel.textContent = `${routeNames} · About ${route.duration_min} min`;
+  fareBreakdownRoute.textContent = routeNames;
+  fareStats.hidden = false;
+  document.querySelector("#fare-distance").textContent = formatDistance(route.distance_meters);
+  document.querySelector("#fare-transfers").textContent =
+    `${route.transfers} ${route.transfers === 1 ? "transfer" : "transfers"}`;
+  renderSegments(route.legs);
+
+  const meta = data.meta || {};
+  const sourceNote = route.fare_summary?.source_note || "Fares are estimates and may change.";
+  const updated = meta.fare_updated_at || route.fare_summary?.last_updated;
+  fareMeta.textContent = updated ? `${sourceNote} Updated ${updated}.` : sourceNote;
 }
 
 async function estimate() {
   setError("");
-  const from = window.LocationPickers?.["fare-from-picker"]?.getSelected();
-  const to = window.LocationPickers?.["fare-to-picker"]?.getSelected();
-  if (!from?.lat || !to?.lat) {
-    setError("Please choose From and To from the search list.");
+  const fromPicker = window.LocationPickers?.["fare-from-picker"];
+  const toPicker = window.LocationPickers?.["fare-to-picker"];
+  const from = fromPicker?.getSelected();
+  const to = toPicker?.getSelected();
+
+  if (!from || !to || !Number.isFinite(Number(from.lat)) || !Number.isFinite(Number(to.lat))) {
+    setError("Choose both places from the search list.");
+    return;
+  }
+  if (from.name === to.name) {
+    setError("Choose two different places.");
     return;
   }
 
-  const btn = document.querySelector("#fare-submit");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "Calculating…";
-  }
+  fareSubmit.disabled = true;
+  fareSubmitLabel.textContent = "Calculating…";
+  clearEstimate("Finding a route and fare…");
 
   try {
-    const res = await fetch("/api/fares/estimate", {
+    const response = await fetch("/api/fares/estimate", {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from,
-        to,
-        passenger: passengerType?.value || "regular",
-      }),
+      body: JSON.stringify({ from, to, preferred_modes: preferredModes }),
     });
-    const data = await res.json();
-    if (!data.ok) {
-      setError(data.error || "Could not estimate fare.");
+    const data = await response.json();
+    if (!response.ok || !data.ok) {
+      setError(data.error || "Could not estimate the fare. Try again.");
       return;
     }
     if (!data.found) {
-      fareTotal.textContent = "—";
-      fareRouteLabel.textContent = "No route found for this trip";
-      fareBreakdown.innerHTML = `<ul>${(data.suggestions || [])
-        .map((s) => `<li>${s}</li>`)
-        .join("")}</ul>`;
-      fareMeta.textContent = "";
+      showNoRoute(data.suggestions || []);
       return;
     }
 
-    const r = data.route;
-    fareTotal.textContent = r.fare_label || "—";
-    fareTotal.setAttribute(
-      "aria-label",
-      r.fare_summary?.aria_label || `Estimated fare ${r.fare_label}`
-    );
-    fareRouteLabel.textContent = `${r.mode_chain} · About ${r.duration_min} min · ${
-      passengerType?.options[passengerType.selectedIndex]?.text || "Regular"
-    }`;
-
-    fareBreakdown.innerHTML = `
-      <p><strong>Time:</strong> ${r.time_label || "—"}
-        (ride ${r.time_breakdown?.riding_min ?? "—"} /
-         walk ${r.time_breakdown?.walking_min ?? "—"} /
-         wait ${r.time_breakdown?.waiting_min ?? "—"} min)</p>
-      <ul>
-        ${(r.legs || [])
-          .map((leg) => {
-            if (leg.type === "walk") {
-              return `<li>Walk · ${leg.fare?.label || "Est. fare ₱0"} · ~${leg.duration_min} min</li>`;
-            }
-            return `<li>${leg.line_code || leg.mode} · ${leg.fare?.label || "Fare unavailable"} · ~${leg.duration_min} min</li>`;
-          })
-          .join("")}
-      </ul>`;
-
-    const meta = data.meta || {};
-    fareMeta.textContent = `Fare data updated: ${meta.fare_updated_at || "—"}`;
-
-    if (data.alternatives?.length > 1) {
-      fareBreakdown.innerHTML += `<p class="ri-muted"><strong>Other options:</strong> ${data.alternatives
-        .slice(1)
-        .map((a) => `${a.mode_chain} (${a.fare_label})`)
-        .join(" · ")}</p>`;
-    }
-  } catch {
-    setError("No internet or server error. Try again.");
+    renderEstimate(data, from, to);
+  } catch (error) {
+    setError(error.message || "Could not reach the server. Try again.");
   } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "Calculate Fare";
-    }
+    fareSubmit.disabled = false;
+    fareSubmitLabel.textContent = "Calculate Fare";
   }
 }
 
-fareForm?.addEventListener("submit", (e) => {
-  e.preventDefault();
+async function findLocation(name) {
+  if (!window.LocationSearch?.searchLocations) {
+    throw new Error("Place search is not ready. Please try again.");
+  }
+  const result = await window.LocationSearch.searchLocations(name);
+  if (!Array.isArray(result) && result?.ok === false) {
+    throw new Error(result.error || "Could not search places right now. Try again.");
+  }
+  const locations = Array.isArray(result) ? result : result?.results || [];
+  const match = locations.find((location) => location.name?.toLowerCase() === name.toLowerCase());
+  if (!match) throw new Error(`Could not find ${name}. Search for it by name.`);
+  return match;
+}
+
+fareForm?.addEventListener("submit", (event) => {
+  event.preventDefault();
   estimate();
 });
 
-passengerType?.addEventListener("change", () => {
-  const from = window.LocationPickers?.["fare-from-picker"]?.getSelected();
-  const to = window.LocationPickers?.["fare-to-picker"]?.getSelected();
-  if (from && to) estimate();
+document.querySelectorAll("[data-fare-mode]").forEach((button) => {
+  button.addEventListener("click", () => {
+    preferredModes = button.dataset.fareMode === "traditional"
+      ? ["jeepney"]
+      : ["modern_jeepney", "bus"];
+    document.querySelectorAll("[data-fare-mode]").forEach((option) => {
+      const selected = option === button;
+      option.classList.toggle("is-selected", selected);
+      option.setAttribute("aria-pressed", String(selected));
+    });
+    clearEstimate();
+    setError("");
+  });
+});
+
+document.querySelector("#fare-swap")?.addEventListener("click", () => {
+  const fromPicker = window.LocationPickers?.["fare-from-picker"];
+  const toPicker = window.LocationPickers?.["fare-to-picker"];
+  if (!fromPicker || !toPicker) return;
+  const from = fromPicker.getSelected();
+  const to = toPicker.getSelected();
+  if (to) fromPicker.setValue(to);
+  else fromPicker.clear();
+  if (from) toPicker.setValue(from);
+  else toPicker.clear();
+  clearEstimate();
+  setError("");
+});
+
+document.querySelector("#fare-clear")?.addEventListener("click", () => {
+  window.LocationPickers?.["fare-from-picker"]?.clear();
+  window.LocationPickers?.["fare-to-picker"]?.clear();
+  clearEstimate();
+  setError("");
+});
+
+document.querySelectorAll("[data-origin][data-destination]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    setError("");
+    try {
+      const [from, to] = await Promise.all([
+        findLocation(button.dataset.origin),
+        findLocation(button.dataset.destination),
+      ]);
+      window.LocationPickers?.["fare-from-picker"]?.setValue(from);
+      window.LocationPickers?.["fare-to-picker"]?.setValue(to);
+      clearEstimate("Places selected. Choose Calculate Fare to see an estimate.");
+    } catch (error) {
+      setError(error.message || "Could not load this quick corridor.");
+    }
+  });
 });

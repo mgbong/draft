@@ -91,6 +91,42 @@ class GuestTripTest(unittest.TestCase):
             for route in self.search().get_json()["routes"] for leg in route["legs"]
         ))
 
+    def find(self, name):
+        results = self.client.get("/api/locations", query_string={"q": name}).get_json()["results"]
+        return next(place for place in results if place["name"] == name)
+
+    def test_five_city_coverage_and_mode_comparisons(self):
+        places = self.client.get("/api/locations?limit=30").get_json()["results"]
+        self.assertEqual({place["city"] for place in places}, {
+            "Cebu City", "Mandaue City", "Lapu-Lapu City", "Talisay City", "Minglanilla",
+        })
+        self.assertEqual(self.client.get("/api/locations?q=Naga").get_json()["results"], [])
+        # Cordova sits next to Lapu-Lapu. Nearby stops must not expand the city boundary.
+        outside = {"name": "Cordova", "lat": 10.2511, "lng": 123.9499}
+        response = self.client.get("/api/geocode/reverse", query_string=outside)
+        self.assertFalse(response.get_json()["covered"])
+        self.assertEqual(self.search(to=outside).status_code, 400)
+
+        colon = self.search(compare_modes=True).get_json()["mode_routes"]
+        self.assertTrue(colon["jeepney"])
+        self.assertFalse(colon["mybus"])
+        self.assertGreater(colon["jeepney"][0]["summary"]["distance_m"], 0)
+        airport = self.client.post("/api/routes/search", json={
+            "from": self.end, "to": self.find("Mactan-Cebu International Airport"), "compare_modes": True,
+        }).get_json()["mode_routes"]
+        self.assertTrue(airport["mybus"])
+        self.assertTrue(all(
+            leg["line_code"].startswith("MYBUS")
+            for route in airport["mybus"] for leg in route["legs"] if leg["type"] == "transit"
+        ))
+        cibus = self.client.post("/api/routes/search", json={
+            "from": self.find("IT Park"), "to": self.find("SM City Seaside"), "compare_modes": True,
+        }).get_json()["mode_routes"]
+        self.assertTrue(any(
+            leg.get("line_code", "").startswith("CIBUS")
+            for route in cibus["modern_jeepney"] for leg in route["legs"]
+        ))
+
 
 if __name__ == "__main__":
     unittest.main()

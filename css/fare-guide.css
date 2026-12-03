@@ -1,202 +1,583 @@
+.fare-main {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: clamp(22px, 3vw, 38px) clamp(14px, 2.4vw, 28px) clamp(40px, 5vw, 64px);
+  color: var(--biyahero-text-primary);
+}
+
 .fare-page {
-  max-width: 1120px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 1160px;
   margin: 0 auto;
 }
 
 .fare-page__intro {
-  margin: 10px 0 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
 }
 
-.fare-page__eyebrow {
-  display: block;
-  margin-bottom: 12px;
-  color: var(--teal);
-  font-size: 11px;
+.fare-page__intro h1 {
+  margin: 0;
+  color: var(--biyahero-text-primary);
+  font-family: var(--font-display, 'Mona Sans', system-ui, sans-serif);
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 800;
+  line-height: 1.12;
+}
+
+.fare-page__intro p {
+  flex: 1 1 280px;
+  max-width: 520px;
+  margin: 0 0 3px;
+  color: var(--biyahero-text-secondary);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.fare-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+  width: 100%;
+}
+
+.fare-card,
+.fare-total-card {
+  min-width: 0;
+  border: 1px solid var(--biyahero-border-subtle);
+  border-radius: 16px;
+  background: var(--biyahero-surface-card);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, .18);
+  backdrop-filter: blur(16px);
+}
+
+.fare-estimator {
+  display: flex;
+  flex: 1 1 340px;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 430px;
+  padding: 24px;
+}
+
+.fare-card h2,
+.fare-total-card h2 {
+  margin: 0;
+  color: var(--biyahero-text-primary);
+  font-family: var(--font-display, 'Mona Sans', system-ui, sans-serif);
+  font-size: 18px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.fare-estimator form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.fare-endpoint-layout {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.fare-endpoint-fields {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.fare-page .trip-picker-wrap {
+  flex: 1 1 auto;
+  gap: 7px;
+  min-width: 0;
+}
+
+.fare-page .trip-picker-wrap > label,
+.fare-mode-field legend {
+  color: var(--biyahero-text-secondary);
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .06em;
   text-transform: uppercase;
 }
 
-.fare-page__intro h1 {
-  margin: 0 0 12px;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: clamp(26px, 3vw, 34px);
-  font-weight: 800;
-  line-height: 1.2;
+.fare-page .trip-picker-inner {
+  min-height: 48px;
+  overflow: hidden;
+  border: 1px solid var(--biyahero-border-control);
+  border-radius: 12px;
+  background: var(--biyahero-surface-base);
 }
 
-.fare-page__intro p {
-  margin: 0;
-  color: var(--muted);
+.fare-page .trip-picker-inner:focus-within {
+  border-color: var(--biyahero-accent);
+  box-shadow: 0 0 0 3px var(--biyahero-accent-soft);
+}
+
+.fare-page .trip-picker-icon {
+  left: 14px;
+  color: var(--biyahero-accent);
+}
+
+.fare-page .trip-picker-inner input[data-location-input] {
+  min-height: 46px;
+  padding: 11px 12px 11px 40px;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--biyahero-text-primary);
+  font: inherit;
   font-size: 14px;
 }
 
-.fare-layout {
-  display: grid;
-  grid-template-columns: minmax(280px, .95fr) minmax(320px, 1fr);
-  align-items: start;
-  gap: 32px;
-  padding: 0 10px;
+.fare-page .trip-picker-inner input[data-location-input]::placeholder {
+  color: var(--biyahero-text-muted);
+  opacity: 1;
 }
 
-.fare-card {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--white);
-  box-shadow: var(--shadow-card);
+.fare-page .trip-picker-inner input[data-location-input]:focus-visible {
+  outline: 0;
+  background: transparent;
 }
 
-.fare-estimator {
-  padding: 20px 24px 24px;
+.fare-swap {
+  display: flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-top: 21px;
+  border: 1px solid var(--biyahero-border-control);
+  border-radius: 50%;
+  color: var(--biyahero-text-secondary);
+  background: var(--biyahero-surface-base);
+  cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, background .15s ease;
 }
 
-.fare-card h2 {
-  margin: 0 0 14px;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 700;
+.fare-swap:hover {
+  border-color: var(--biyahero-accent);
+  color: var(--biyahero-accent);
+  background: var(--biyahero-surface-raised);
 }
 
-.fare-field {
-  display: grid;
-  gap: 5px;
-  margin-bottom: 10px;
+.fare-swap:focus-visible,
+.fare-clear:focus-visible,
+.fare-mode-option:focus-visible,
+.fare-corridors button:focus-visible,
+.fare-form-actions button:focus-visible {
+  outline: 2px solid var(--biyahero-focus, #FB923C);
+  outline-offset: 2px;
 }
 
-.fare-field label {
-  color: var(--muted);
-  font-size: 12px;
+.fare-mode-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-.fare-field select {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid #d2cbc9;
-  border-radius: 7px;
-  background: #fff;
-  color: var(--ink);
+.fare-mode-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fare-mode-option {
+  flex: 1 1 130px;
+  min-height: 42px;
+  padding: 9px 13px;
+  border: 1px solid var(--biyahero-border-control);
+  border-radius: 999px;
+  color: var(--biyahero-text-secondary);
+  background: var(--biyahero-surface-base);
+  cursor: pointer;
   font: inherit;
   font-size: 13px;
+  font-weight: 650;
+  transition: color .15s ease, border-color .15s ease, background .15s ease;
 }
 
-.fare-field select:focus-visible {
-  border-color: var(--teal);
-  outline: 3px solid rgb(14 124 111 / 16%);
+.fare-mode-option:hover {
+  border-color: rgba(249, 115, 22, .55);
+  color: var(--biyahero-text-primary);
 }
 
-.fare-calculate {
-  width: 100%;
-  min-height: 42px;
-  margin-top: 2px;
-  border: 0;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
+.fare-mode-option.is-selected {
+  border-color: rgba(249, 115, 22, .7);
+  color: var(--biyahero-text-primary);
+  background: var(--biyahero-accent-soft);
 }
 
 .fare-form-error {
   display: none;
-  margin: 0 0 8px;
-  color: #b91c1c;
-  font-size: 12px;
+  margin: -4px 0 0;
+  color: var(--biyahero-error, #F87171);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .fare-form-error.is-visible {
   display: block;
 }
 
+.fare-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.fare-calculate {
+  display: inline-flex;
+  flex: 1 1 190px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  margin: 0;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--biyahero-page);
+  background: var(--biyahero-accent);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.fare-calculate:hover {
+  background: var(--biyahero-accent-hover);
+}
+
+.fare-calculate:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+
+.fare-clear {
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid var(--biyahero-border-control);
+  border-radius: 999px;
+  color: var(--biyahero-text-secondary);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.fare-clear:hover {
+  color: var(--biyahero-text-primary);
+  background: var(--biyahero-surface-raised);
+}
+
+.fare-corridors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--biyahero-border-subtle);
+}
+
+.fare-corridors > span {
+  flex: 1 1 100%;
+  color: var(--biyahero-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fare-corridors button {
+  max-width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--biyahero-border-subtle);
+  border-radius: 999px;
+  color: var(--biyahero-text-secondary);
+  background: rgba(15, 23, 42, .72);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.fare-corridors button:hover {
+  border-color: rgba(249, 115, 22, .5);
+  color: var(--biyahero-text-primary);
+  background: var(--biyahero-surface-raised);
+}
+
 .fare-results {
-  display: grid;
-  gap: 20px;
+  display: flex;
+  flex: 2 1 540px;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
 }
 
 .fare-total-card {
-  display: grid;
-  min-height: 96px;
-  align-content: center;
-  gap: 3px;
-  padding: 18px;
-  border: 1px solid #111A41;
-  border-radius: 10px;
-  background: #111A41;
-  color: #fff;
-}
-
-.fare-total-card__label {
-  font-size: 12px;
-  opacity: .85;
-}
-
-.fare-total-card__amount {
-  font-family: var(--font-display);
-  font-size: clamp(25px, 3vw, 36px);
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.fare-total-card__route {
-  font-size: 11px;
-  opacity: .82;
-}
-
-.fare-comparison {
-  padding: 18px 20px 14px;
-}
-
-.fare-comparison dl {
-  display: grid;
-  gap: 9px;
-  margin: 0;
-}
-
-.fare-comparison dl > div {
   display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px;
+  color: var(--biyahero-text-primary);
+}
+
+.fare-results-heading,
+.fare-section-heading {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  color: var(--ink);
-  font-size: 12px;
+  gap: 8px 16px;
 }
 
-.fare-comparison dt {
+.fare-trip-stats {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: 7px;
 }
 
-.fare-comparison dt i {
-  color: var(--teal);
-  font-size: 15px;
-}
-
-.fare-comparison dd {
-  margin: 0;
-  font-weight: 600;
-}
-
-.fare-comparison > p {
-  margin: 10px 0 0;
-  color: var(--muted);
+.fare-trip-stats span {
+  padding: 6px 9px;
+  border: 1px solid var(--biyahero-border-subtle);
+  border-radius: 999px;
+  color: var(--biyahero-text-secondary);
+  background: rgba(15, 23, 42, .7);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 760px) {
-  .fare-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-    padding: 0;
-  }
+.fare-total-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
-@media (max-width: 480px) {
-  .fare-page {
-    padding: 22px 16px;
-  }
+.fare-total-option {
+  display: flex;
+  flex: 1 1 210px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--biyahero-border-subtle);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, .72);
+}
 
-  .fare-estimator {
-    padding: 18px;
-  }
+.fare-total-option > span {
+  color: var(--biyahero-text-secondary);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.fare-total-option--discount {
+  border-color: rgba(249, 115, 22, .27);
+  background: var(--biyahero-accent-soft);
+}
+
+.fare-total-card__amount {
+  color: var(--biyahero-text-primary);
+  font-family: var(--font-display, 'Mona Sans', system-ui, sans-serif);
+  font-size: clamp(25px, 3vw, 34px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.fare-total-option--discount .fare-total-card__amount {
+  color: #FDBA74;
+}
+
+.fare-discount-note {
+  color: var(--biyahero-text-secondary);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.fare-total-card__route {
+  margin: 0;
+  color: var(--biyahero-text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fare-segments,
+.fare-rates {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+
+.fare-section-heading > span {
+  color: var(--biyahero-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.fare-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.fare-segment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px 16px;
+  padding: 13px 14px;
+  border: 1px solid var(--biyahero-border-subtle);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, .55);
+}
+
+.fare-segment__main {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.fare-segment__mode {
+  color: #FDBA74;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.fare-segment__route {
+  color: var(--biyahero-text-primary);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.fare-segment__fare {
+  color: var(--biyahero-text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.fare-segment__distance {
+  color: var(--biyahero-text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fare-empty,
+.fare-meta,
+.fare-disclaimer {
+  margin: 0;
+  color: var(--biyahero-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.fare-suggestion-list {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--biyahero-text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.fare-meta {
+  padding-top: 12px;
+  border-top: 1px solid var(--biyahero-border-subtle);
+}
+
+.fare-rates-table-wrap {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.fare-rates table {
+  width: 100%;
+  min-width: 570px;
+  border-collapse: collapse;
+  color: var(--biyahero-text-secondary);
+  font-size: 12px;
+  text-align: left;
+}
+
+.fare-rates th,
+.fare-rates td {
+  padding: 11px 10px;
+  border-bottom: 1px solid var(--biyahero-border-subtle);
+  vertical-align: top;
+}
+
+.fare-rates thead th {
+  color: var(--biyahero-text-muted);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.fare-rates tbody th {
+  color: var(--biyahero-text-primary);
+  font-weight: 650;
+}
+
+.fare-rates td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fare-disclaimer {
+  padding: 10px 12px;
+  border-radius: 9px;
+  color: var(--biyahero-text-secondary);
+  background: rgba(251, 191, 36, .08);
+}
+
+.fare-page .loc-field-error {
+  margin: 0;
+  color: var(--biyahero-error, #F87171);
+  font-size: 12px;
+}
+
+.fare-page .loc-field-error[hidden],
+.fare-trip-stats[hidden] {
+  display: none;
+}
+
+.fare-rates .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }

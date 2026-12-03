@@ -1,255 +1,328 @@
-/**
- * user-reports.js — submit + my reports (login required to send)
- * Guests see login CTA; context kept in sessionStorage + query string.
- */
-const CONTEXT_KEY = "biyahero_report_draft";
-const formSection = document.querySelector("#form-section");
-const guestGate = document.querySelector("#guest-gate");
-const formError = document.querySelector("#form-error");
-const form = document.querySelector("#report-form");
-const similarBox = document.querySelector("#similar-box");
-const myList = document.querySelector("#my-reports-list");
-const confirmEl = document.querySelector("#report-confirm");
-
-function params() {
-  return new URLSearchParams(location.search);
-}
-
-function saveDraft(extra = {}) {
-  const draft = {
-    category: document.querySelector("#report-category")?.value,
-    route_code: document.querySelector("#report-route")?.value,
-    stop_name: document.querySelector("#report-stop")?.value,
-    description: document.querySelector("#report-desc")?.value,
-    suggested_correction: document.querySelector("#report-suggest")?.value,
-    ...extra,
+(() => {
+  const draftKey = "biyahero_report_draft";
+  const form = document.querySelector("#report-form");
+  const fields = form.elements;
+  const draftFields = ["category", "location", "description", "contact", "suggested_correction", "observed_at", "lat", "lng"];
+  const draftStatus = document.querySelector("#draft-status");
+  const count = document.querySelector("#description-count");
+  const error = document.querySelector("#form-error");
+  const similarBox = document.querySelector("#similar-box");
+  const confirmation = document.querySelector("#report-confirm");
+  const history = document.querySelector("#my-reports-list");
+  const historyStatus = document.querySelector("#reports-status");
+  const refresh = document.querySelector("#refresh-reports");
+  const submit = document.querySelector("#submit-report");
+  const extras = document.querySelector("#report-extras");
+  const locationButton = document.querySelector("#use-my-location");
+  const next = new URLSearchParams({ next: location.pathname + location.search });
+  const loginURL = "/html/login.html?" + next;
+  const statusLabels = {
+    pending: "Pending review", under_review: "Under review", approved: "Approved",
+    rejected: "Rejected", resolved: "Resolved", submitted: "Pending review",
+    needs_more_info: "Needs more info", implemented: "Resolved", withdrawn: "Withdrawn",
   };
-  sessionStorage.setItem(CONTEXT_KEY, JSON.stringify(draft));
-}
+  let signedInUser = null;
+  let sending = false;
 
-function restoreDraft() {
-  const p = params();
-  const raw = sessionStorage.getItem(CONTEXT_KEY);
-  let draft = {};
-  try {
-    draft = raw ? JSON.parse(raw) : {};
-  } catch {
-    draft = {};
+  function setText(element, message) {
+    if (element.textContent !== message) element.textContent = message;
   }
-  if (p.get("route")) draft.route_code = p.get("route");
-  if (p.get("stop")) draft.stop_name = p.get("stop");
-  if (p.get("category")) draft.category = p.get("category");
-  const set = (id, v) => {
-    const el = document.querySelector(id);
-    if (el && v != null) el.value = v;
-  };
-  set("#report-category", draft.category);
-  set("#report-route", draft.route_code);
-  set("#report-stop", draft.stop_name);
-  set("#report-desc", draft.description);
-  set("#report-suggest", draft.suggested_correction);
-}
 
-async function ensureAuthUI() {
-  const user = window.biyaheroUser;
-  if (!user) {
-    if (guestGate) guestGate.hidden = false;
-    if (formSection) formSection.hidden = true;
-    const next = encodeURIComponent("/html/report.html" + location.search);
-    guestGate?.querySelectorAll("[data-login]").forEach((a) => {
-      a.href = `/html/login.html?next=${next}`;
-    });
-    guestGate?.querySelectorAll("[data-signup]").forEach((a) => {
-      a.href = `/html/commuter-signup.html?next=${next}`;
-    });
+  function updateCount() {
+    setText(count, fields.description.value.length + " / " + fields.description.maxLength);
+  }
+
+  function affectedLocation(route, stop) {
+    return [route, stop].filter(Boolean).join(" ");
+  }
+
+  function restoreDraft() {
+    let draft;
+    try {
+      draft = JSON.parse(sessionStorage.getItem(draftKey)) || {};
+    } catch {
+      draft = {};
+    }
+    const query = new URLSearchParams(location.search);
+    const initialLocation = affectedLocation(query.get("route"), query.get("stop"));
+    const storedLocation = draft.location ?? affectedLocation(draft.route_code, draft.stop_name);
+    fields.location.value = draft.location ?? (initialLocation || storedLocation);
+    for (const name of draftFields.slice(2)) {
+      if (typeof draft[name] === "string") fields[name].value = draft[name];
+    }
+
+    const category = draft.category || query.get("category");
+    const choice = Array.from(fields.category).find((radio) => radio.value === category);
+    if (choice) {
+      choice.disabled = false;
+      choice.closest("label").hidden = false;
+      choice.checked = true;
+    }
+    if (draft.location !== undefined || draft.category) draftStatus.textContent = "Draft saved locally";
+    updateCount();
+  }
+
+  function saveDraft() {
+    const draft = Object.fromEntries(draftFields.map((name) => [name, fields[name].value]));
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify(draft));
+      setText(draftStatus, "Draft saved locally");
+    } catch {
+      setText(draftStatus, "This browser could not save your draft.");
+    }
+    updateCount();
+  }
+
+  function showError(message = "") {
+    error.hidden = !message;
+    setText(error, message);
+  }
+
+  function onDraftEdit() {
+    showError();
+    similarBox.hidden = true;
+    confirmation.textContent = "";
+    saveDraft();
+  }
+
+  function clearDraft(message) {
+    form.reset();
+    extras.open = false;
+    for (const radio of fields.category) {
+      if (["missing_stop", "other"].includes(radio.value)) {
+        radio.disabled = true;
+        radio.closest("label").hidden = true;
+      }
+    }
+    try {
+      // Keep a blank draft so that a prefilled link cannot restore a cleared report.
+      sessionStorage.setItem(draftKey, JSON.stringify({ location: "", category: fields.category.value }));
+      setText(draftStatus, message);
+    } catch {
+      setText(draftStatus, "This browser could not save your draft.");
+    }
+    updateCount();
+    showError();
+    similarBox.hidden = true;
+    confirmation.textContent = "";
+  }
+
+  function updateSession(user) {
+    signedInUser = user;
+    const guest = !user;
+    const passenger = user?.role === "passenger";
+    document.querySelector("#guest-gate").hidden = !guest;
+    document.querySelector("#guest-submit").hidden = !guest;
+    document.querySelector("#staff-report-notice").hidden = guest || passenger;
+    document.querySelector("#reports-gate-badge").hidden = !guest;
+    submit.hidden = !passenger;
+    extras.hidden = !passenger;
+    refresh.hidden = guest;
+  }
+
+  function textElement(tag, value, className) {
+    const element = document.createElement(tag);
+    element.textContent = value;
+    if (className) element.className = className;
+    return element;
+  }
+
+  function dateLabel(value) {
+    const date = new Date(value);
+    return value && Number.isFinite(date.getTime())
+      ? date.toLocaleString("en-PH", { timeZone: "Asia/Manila" })
+      : "";
+  }
+
+  function labelFor(status) {
+    return Object.hasOwn(statusLabels, status) ? statusLabels[status] : "Status unavailable";
+  }
+
+  function renderReport(report) {
+    const entry = document.createElement("details");
+    entry.dataset.reportId = report.id;
+    const summary = document.createElement("summary");
+    const heading = document.createElement("span");
+    const badge = textElement("span", labelFor(report.status), "report-badge");
+    badge.dataset.status = report.status;
+    heading.append(textElement("strong", report.ref_code), badge);
+    summary.append(heading);
+    const caption = [report.category_label, affectedLocation(report.route_code, report.stop_name)]
+      .filter(Boolean).join(" · ");
+    entry.append(summary, textElement("p", caption), textElement("p", report.description));
+
+    const timeline = document.createElement("ol");
+    timeline.setAttribute("aria-label", "Report status history");
+    for (const change of report.timeline || []) {
+      const item = document.createElement("li");
+      const time = textElement("time", dateLabel(change.at));
+      if (time.textContent) time.dateTime = change.at;
+      item.append(textElement("strong", labelFor(change.to)), " · ", time);
+      if (change.note) item.append(textElement("p", change.note));
+      timeline.append(item);
+    }
+    if (timeline.childElementCount) entry.append(timeline);
+    return entry;
+  }
+
+  async function loadReports() {
+    if (!signedInUser || refresh.disabled) return;
+    refresh.disabled = true;
+    historyStatus.hidden = false;
+    setText(historyStatus, "Loading your reports…");
+    try {
+      const response = await fetch("/api/reports/mine", { cache: "no-store" });
+      if (response.status === 401) {
+        history.replaceChildren();
+        updateSession(null);
+        setText(historyStatus, "Log in again to see your reports.");
+        return;
+      }
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error();
+      const expanded = new Set(Array.from(history.querySelectorAll("details[open]"), (entry) => entry.dataset.reportId));
+      history.replaceChildren(...data.reports.map((report) => {
+        const entry = renderReport(report);
+        entry.open = expanded.has(String(report.id));
+        return entry;
+      }));
+      historyStatus.hidden = data.reports.length > 0;
+      setText(historyStatus, data.reports.length ? data.reports.length + " reports loaded." : "Your reports will appear here after you send one.");
+    } catch {
+      setText(historyStatus, "Could not load your reports. Select Refresh to try again.");
+    } finally {
+      refresh.disabled = false;
+    }
+  }
+
+  function buildPayload(confirmSimilar) {
+    const payload = new FormData(form);
+    const place = fields.location.value.trim();
+    const route = /^(?:route\s+)?(\d{1,3}[a-z]{0,2})(?:\s+at\s+|\s*[,:–-]\s*|\s+|$)/i.exec(place);
+    payload.delete("location");
+    if (route) payload.set("route_code", route[1].toUpperCase());
+    const stop = route ? place.slice(route[0].length) : place;
+    if (stop) payload.set("stop_name", stop);
+    if (confirmSimilar) payload.set("confirm_similar", "1");
+    return payload;
+  }
+
+  function validateReport(payload) {
+    const description = fields.description.value.trim();
+    if (!fields.location.value.trim()) {
+      showError("Enter the route or stop where you saw the issue.");
+      fields.location.focus();
+    } else if (payload.get("stop_name")?.length > 120) {
+      showError("Use 120 characters or fewer for the stop name.");
+      fields.location.focus();
+    } else if (description.length < 10 || description.length > 400) {
+      showError("Use 10 to 400 characters to describe the issue.");
+      fields.description.focus();
+    } else if (fields.contact.value.trim() &&
+      !/^[^\s@<>]+@[^\s@<>.]+(?:\.[^\s@<>.]+)+$/.test(fields.contact.value.trim()) &&
+      !/^(?:\+63|0)9[0-9]{9}$/.test(fields.contact.value.replace(/[ ()-]/g, ""))) {
+      showError("Enter a valid email or mobile number, or leave contact blank.");
+      fields.contact.focus();
+    } else if (Boolean(fields.lat.value) !== Boolean(fields.lng.value)) {
+      showError("Enter both latitude and longitude, or leave both blank.");
+    } else if (fields.photos.files.length > 3 || Array.from(fields.photos.files).some((file) => file.size > 5 * 1024 * 1024)) {
+      showError("Choose up to 3 photos, each 5 MB or smaller.");
+      extras.open = true;
+      fields.photos.focus();
+    } else {
+      return true;
+    }
     return false;
   }
-  if (guestGate) guestGate.hidden = true;
-  if (formSection) formSection.hidden = false;
-  return true;
-}
 
-function showError(msg) {
-  if (!formError) return;
-  formError.textContent = msg || "";
-  formError.hidden = !msg;
-}
+  async function sendReport(confirmSimilar = false) {
+    if (sending || signedInUser?.role !== "passenger" || !form.reportValidity()) return;
+    showError();
+    const payload = buildPayload(confirmSimilar);
+    if (!validateReport(payload)) return;
+    saveDraft();
+    sending = true;
+    const controls = Array.from(form.elements).filter((control) => !control.disabled);
+    controls.forEach((control) => { control.disabled = true; });
+    submit.textContent = "Sending report…";
+    let reference;
 
-async function loadMine() {
-  if (!myList || !window.biyaheroUser) return;
-  try {
-    const res = await fetch("/api/reports/mine", { credentials: "same-origin" });
-    const data = await res.json();
-    if (!data.ok) {
-      myList.innerHTML = `<p class="ri-muted">${data.error || "Could not load."}</p>`;
+    try {
+      const response = await fetch("/api/reports", { method: "POST", body: payload });
+      const data = await response.json();
+      if (response.status === 401 && data.login_required) {
+        location.assign(loginURL);
+      } else if (data.needs_confirm) {
+        similarBox.hidden = false;
+      } else if (!response.ok || !data.ok) {
+        showError(data.error || "Could not send your report. Try again.");
+      } else {
+        // Leave a draft in place until Flask confirms it received the report.
+        reference = data.report.ref_code;
+      }
+    } catch {
+      showError("Could not reach Biyahero. Your draft is still here. Try again.");
+    } finally {
+      sending = false;
+      controls.forEach((control) => { control.disabled = false; });
+      submit.textContent = "Send report →";
+    }
+
+    if (reference) {
+      clearDraft("Draft stays in this tab");
+      confirmation.textContent = "Report sent for review. Tracking ID " + reference + ". Staff verify reports before updating routes.";
+      loadReports();
+    }
+  }
+
+  document.querySelectorAll("[data-login]").forEach((link) => { link.href = loginURL; });
+  document.querySelector("[data-signup]").href = "/html/commuter-signup.html?" + next;
+  document.querySelector(".landing-login").href = loginURL;
+  form.addEventListener("input", (event) => {
+    if (event.target.name !== "photos") onDraftEdit();
+  });
+  fields.photos.addEventListener("change", () => { similarBox.hidden = true; showError(); });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!signedInUser) location.assign(loginURL);
+    else sendReport();
+  });
+  document.querySelector("#confirm-similar").addEventListener("click", () => sendReport(true));
+  document.querySelector("#clear-draft").addEventListener("click", () => clearDraft("Draft cleared"));
+  document.querySelectorAll("[data-location]").forEach((button) => {
+    button.addEventListener("click", () => {
+      fields.location.value = button.dataset.location;
+      onDraftEdit();
+      fields.location.focus();
+    });
+  });
+
+  locationButton.addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      showError("Location is unavailable. You can enter the stop name instead.");
       return;
     }
-    if (!data.reports.length) {
-      myList.innerHTML = `<p class="ri-empty">No reports yet.</p>`;
-      return;
-    }
-    myList.innerHTML = data.reports
-      .map(
-        (r) => `
-      <article class="ri-card" data-id="${r.id}">
-        <div class="ri-card__top">
-          <strong>${r.ref_code}</strong>
-          <span class="ri-badge">${r.status.replace(/_/g, " ")}</span>
-        </div>
-        <p>${r.category_label}${r.route_code ? ` · ${r.route_code}` : ""}</p>
-        <p class="ri-meta">${new Date(r.created_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}</p>
-        <button type="button" class="trip-mini-btn" data-open="${r.id}">Open</button>
-      </article>`
-      )
-      .join("");
-    myList.querySelectorAll("[data-open]").forEach((btn) => {
-      btn.addEventListener("click", () => openDetail(btn.getAttribute("data-open")));
-    });
-  } catch {
-    myList.innerHTML = `<p class="ri-empty">Could not load your reports.</p>`;
-  }
-}
-
-async function openDetail(id) {
-  const panel = document.querySelector("#report-detail");
-  if (!panel) return;
-  const res = await fetch(`/api/reports/${id}`, { credentials: "same-origin" });
-  const data = await res.json();
-  if (!data.ok) {
-    panel.innerHTML = `<p role="alert">${data.error}</p>`;
-    return;
-  }
-  const r = data.report;
-  panel.hidden = false;
-  panel.innerHTML = `
-    <h3>${r.ref_code} · ${r.status.replace(/_/g, " ")}</h3>
-    <p>${r.description}</p>
-    <ol class="ri-timeline">
-      ${(r.timeline || [])
-        .map((t) => `<li><strong>${t.to}</strong> — ${t.note || ""} <em>${t.at}</em></li>`)
-        .join("")}
-    </ol>
-    ${
-      ["submitted", "needs_more_info", "under_review"].includes(r.status)
-        ? `<div class="trip-field-actions">
-            <button type="button" class="trip-mini-btn" id="btn-add-note">Add info</button>
-            <button type="button" class="trip-mini-btn" id="btn-withdraw">Withdraw</button>
-          </div>`
-        : ""
-    }`;
-  panel.querySelector("#btn-withdraw")?.addEventListener("click", async () => {
-    await fetch(`/api/reports/${id}/status`, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "withdrawn" }),
-    });
-    loadMine();
-    openDetail(id);
+    locationButton.disabled = true;
+    locationButton.textContent = "Finding your location…";
+    const finish = () => {
+      locationButton.disabled = false;
+      locationButton.textContent = "Use my location";
+    };
+    navigator.geolocation.getCurrentPosition((position) => {
+      finish();
+      if (sending) return;
+      fields.lat.value = position.coords.latitude.toFixed(5);
+      fields.lng.value = position.coords.longitude.toFixed(5);
+      onDraftEdit();
+    }, () => {
+      finish();
+      if (!sending) showError("Could not get your location. You can enter the stop name instead.");
+    }, { timeout: 10000 });
   });
-  panel.querySelector("#btn-add-note")?.addEventListener("click", async () => {
-    const body = prompt("Add more information:");
-    if (!body) return;
-    await fetch(`/api/reports/${id}/note`, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body }),
-    });
-    openDetail(id);
-  });
-}
-
-async function submitReport(confirmSimilar = false) {
-  showError("");
-  saveDraft();
-  const payload = {
-    category: document.querySelector("#report-category").value,
-    route_code: document.querySelector("#report-route").value || null,
-    stop_name: document.querySelector("#report-stop").value || null,
-    description: document.querySelector("#report-desc").value,
-    suggested_correction: document.querySelector("#report-suggest").value || null,
-    observed_at: document.querySelector("#report-when")?.value || null,
-    confirm_similar: confirmSimilar,
-  };
-  const lat = document.querySelector("#report-lat")?.value;
-  const lng = document.querySelector("#report-lng")?.value;
-  if (lat && lng) {
-    payload.lat = parseFloat(lat);
-    payload.lng = parseFloat(lng);
-  }
-
-  const fd = new FormData();
-  Object.entries(payload).forEach(([k, v]) => {
-    if (v != null && v !== "") fd.append(k, v === true ? "1" : String(v));
-  });
-  const photos = document.querySelector("#report-photos")?.files;
-  if (photos) {
-    [...photos].slice(0, 3).forEach((f) => fd.append("photos", f));
-  }
-
-  const res = await fetch("/api/reports", { method: "POST", credentials: "same-origin", body: fd });
-  const data = await res.json();
-  if (data.needs_confirm) {
-    if (similarBox) {
-      similarBox.hidden = false;
-      similarBox.innerHTML = `
-        <p><strong>Similar reports exist</strong></p>
-        <ul>${(data.similar || [])
-          .map((s) => `<li>${s.ref_code} · ${s.status} · ${s.route_code || ""}</li>`)
-          .join("")}</ul>
-        <button type="button" class="sm-btn sm-btn--orange" id="confirm-similar">Send anyway</button>`;
-      similarBox.querySelector("#confirm-similar")?.addEventListener("click", () => submitReport(true));
-    }
-    showError(data.error);
-    return;
-  }
-  if (!data.ok) {
-    showError(data.error || "Could not send.");
-    if (data.login_required) {
-      saveDraft();
-      location.href = data.redirect || "/html/login.html?next=/html/report.html";
-    }
-    return;
-  }
-  sessionStorage.removeItem(CONTEXT_KEY);
-  if (confirmEl) {
-    confirmEl.hidden = false;
-    confirmEl.innerHTML = `<div class="ri-confirm" role="status">
-      <i class="ri-checkbox-circle-line" aria-hidden="true"></i>
-      <div><strong>Report sent</strong><p>Reference: ${data.report.ref_code}</p></div>
-    </div>`;
-  }
-  form?.reset();
-  if (similarBox) similarBox.hidden = true;
-  loadMine();
-}
-
-form?.addEventListener("submit", (e) => {
-  e.preventDefault();
-  submitReport(false);
-});
-
-document.querySelector("#use-my-location")?.addEventListener("click", () => {
-  if (!navigator.geolocation) return;
-  navigator.geolocation.getCurrentPosition((pos) => {
-    const lat = document.querySelector("#report-lat");
-    const lng = document.querySelector("#report-lng");
-    if (lat) lat.value = pos.coords.latitude.toFixed(5);
-    if (lng) lng.value = pos.coords.longitude.toFixed(5);
-  });
-});
-
-// Offline draft autosave
-["#report-category", "#report-route", "#report-stop", "#report-desc", "#report-suggest"].forEach((sel) => {
-  document.querySelector(sel)?.addEventListener("change", () => saveDraft());
-  document.querySelector(sel)?.addEventListener("input", () => saveDraft());
-});
-
-(async function boot() {
-  // wait a tick for user-soft.js
-  await new Promise((r) => setTimeout(r, 50));
+  refresh.addEventListener("click", loadReports);
   restoreDraft();
-  const ok = await ensureAuthUI();
-  if (ok) loadMine();
+  window.biyaheroSessionReady.then((user) => {
+    updateSession(user);
+    loadReports();
+  }).catch(() => updateSession(null));
 })();

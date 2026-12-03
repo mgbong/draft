@@ -7,7 +7,7 @@
     {"name": "SM City Cebu", "type": "landmark", "city": "Cebu City", "barangay": "North Reclamation", "lat": 10.3116, "lng": 123.9184},
     {"name": "Ayala Center Cebu", "type": "landmark", "city": "Cebu City", "barangay": "Cebu Business Park", "lat": 10.3174, "lng": 123.9054},
     {"name": "IT Park", "type": "landmark", "city": "Cebu City", "barangay": "Apas", "lat": 10.3275, "lng": 123.9055},
-    {"name": "Cebu South Bus Terminal", "type": "terminal", "city": "Cebu City", "barangay": "Punta Princesa", "lat": 10.2851, "lng": 123.8820},
+    {"name": "Cebu South Bus Terminal", "type": "terminal", "city": "Cebu City", "barangay": "Sambag II", "lat": 10.29864, "lng": 123.89429},
     {"name": "Cebu North Bus Terminal", "type": "terminal", "city": "Cebu City", "barangay": "North Reclamation", "lat": 10.3160, "lng": 123.9190},
     {"name": "Capitol Site", "type": "landmark", "city": "Cebu City", "barangay": "Capitol Site", "lat": 10.3180, "lng": 123.8913},
     {"name": "Lahug", "type": "barangay", "city": "Cebu City", "barangay": "Lahug", "lat": 10.3285, "lng": 123.9003},
@@ -16,12 +16,21 @@
     {"name": "Guadalupe", "type": "barangay", "city": "Cebu City", "barangay": "Guadalupe", "lat": 10.3060, "lng": 123.8880},
     {"name": "Mabolo", "type": "barangay", "city": "Cebu City", "barangay": "Mabolo", "lat": 10.3240, "lng": 123.9110},
     {"name": "Parkmall", "type": "landmark", "city": "Mandaue City", "barangay": "Tipolo", "lat": 10.3269, "lng": 123.9348},
-    {"name": "SM City Seaside", "type": "landmark", "city": "Cebu City", "barangay": "South Road Properties", "lat": 10.2760, "lng": 123.8860},
+    {"name": "Parkmall Jeepney Terminal", "type": "terminal", "city": "Mandaue City", "barangay": "Tipolo", "lat": 10.32498, "lng": 123.93286},
+    {"name": "SM City Seaside", "type": "landmark", "city": "Cebu City", "barangay": "South Road Properties", "lat": 10.28141, "lng": 123.87973},
     {"name": "Mandaue City Hall", "type": "landmark", "city": "Mandaue City", "barangay": "Mantuyong", "lat": 10.3250, "lng": 123.9290},
-    {"name": "Mactan-Cebu International Airport", "type": "landmark", "city": "Lapu-Lapu City", "barangay": "Pajo", "lat": 10.3074, "lng": 123.9794},
+    {"name": "Cabancalan", "type": "barangay", "city": "Mandaue City", "barangay": "Cabancalan", "lat": 10.3510, "lng": 123.9242},
+    {"name": "Mactan-Cebu International Airport", "type": "terminal", "city": "Lapu-Lapu City", "barangay": "Pajo", "lat": 10.3074, "lng": 123.9794},
     {"name": "Basak Lapu-Lapu", "type": "barangay", "city": "Lapu-Lapu City", "barangay": "Basak", "lat": 10.3020, "lng": 123.9870},
-    {"name": "Tabunok", "type": "barangay", "city": "Talisay City", "barangay": "Tabunok", "lat": 10.2420, "lng": 123.8470},
-    {"name": "Bulacao", "type": "barangay", "city": "Talisay City", "barangay": "Bulacao", "lat": 10.2620, "lng": 123.8640},
+    {"name": "Tabunok", "type": "barangay", "city": "Talisay City", "barangay": "Tabunok", "lat": 10.26334, "lng": 123.83860},
+    {"name": "Tabunok Alturas Terminal", "type": "terminal", "city": "Talisay City", "barangay": "Tabunok", "lat": 10.26298, "lng": 123.83987},
+    {"name": "Bulacao", "type": "barangay", "city": "Cebu City", "barangay": "Bulacao", "lat": 10.2620, "lng": 123.8640},
+    {"name": "Talisay City Hall", "type": "landmark", "city": "Talisay City", "barangay": "Lawaan", "lat": 10.253283, "lng": 123.829416},
+    {"name": "Minglanilla Municipal Hall", "type": "landmark", "city": "Minglanilla", "barangay": "Poblacion", "lat": 10.24603, "lng": 123.79552},
+    {"name": "Tungkop", "type": "barangay", "city": "Minglanilla", "barangay": "Tungkop", "lat": 10.2325, "lng": 123.7852},
+    {"name": "Tunghaan", "type": "barangay", "city": "Minglanilla", "barangay": "Tunghaan", "lat": 10.250968, "lng": 123.781574},
+    {"name": "Mactan Newtown", "type": "landmark", "city": "Lapu-Lapu City", "barangay": "Mactan", "lat": 10.30849, "lng": 124.0128},
+    {"name": "Basak Pardo", "type": "barangay", "city": "Cebu City", "barangay": "Basak Pardo", "lat": 10.2883, "lng": 123.8648},
     {"name": "Labangon", "type": "barangay", "city": "Cebu City", "barangay": "Labangon", "lat": 10.2950, "lng": 123.8800},
     {"name": "Mambaling", "type": "barangay", "city": "Cebu City", "barangay": "Mambaling", "lat": 10.2800, "lng": 123.8730},
     {"name": "City of Naga Proper", "type": "landmark", "city": "City of Naga", "barangay": "Poblacion North", "lat": 10.2200, "lng": 123.7567},
@@ -125,6 +134,47 @@
       "hours_from": "05:00",
       "hours_to": "22:00",
       "frequency_min": 12
+    },
+    {
+      "code": "MYBUS-AIR-OUT",
+      "name": "MyBus · SM City Cebu to Mactan Airport",
+      "mode": "bus",
+      "operator_name": "MyBus",
+      "source_url": "https://www.mactancebuairport.com/pdf/mybus/SMCC-MCIAROUTEScheduleMap.pdf",
+      "stops": ["SM City Cebu", "Parkmall", "Mactan-Cebu International Airport"],
+      "frequency_min": 20
+    },
+    {
+      "code": "MYBUS-AIR-IN",
+      "name": "MyBus · Mactan Airport to SM City Cebu",
+      "mode": "bus",
+      "operator_name": "MyBus",
+      "source_url": "https://www.mactancebuairport.com/pdf/mybus/SMCC-MCIAROUTEScheduleMap.pdf",
+      "stops": ["Mactan-Cebu International Airport", "SM City Cebu"],
+      "frequency_min": 20
+    },
+    {
+      "code": "CIBUS-SRP-OUT",
+      "name": "CIBUS · IT Park to SM Seaside",
+      "mode": "bus",
+      "operator_name": "CIBUS",
+      "source_url": "https://ppp.gov.ph/in_the_news/a-game-changer-after-13-years-brt-set-for-pilot-run/",
+      "stops": ["IT Park", "Cebu South Bus Terminal", "SM City Seaside"]
+    },
+    {
+      "code": "CIBUS-SRP-IN",
+      "name": "CIBUS · SM Seaside to IT Park",
+      "mode": "bus",
+      "operator_name": "CIBUS",
+      "source_url": "https://ppp.gov.ph/in_the_news/a-game-changer-after-13-years-brt-set-for-pilot-run/",
+      "stops": ["SM City Seaside", "Cebu South Bus Terminal", "IT Park"]
+    },
+    {
+      "code": "43D",
+      "name": "Minglanilla to Basak",
+      "mode": "jeepney",
+      "source_url": "https://wiki.openstreetmap.org/wiki/Public_transportation_in_Metro_Cebu",
+      "stops": ["Minglanilla Municipal Hall", "Basak Pardo"]
     }
   ]
 }

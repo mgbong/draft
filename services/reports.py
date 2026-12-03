@@ -49,6 +49,7 @@ TRANSITIONS = {
 DAILY_LIMIT     = 5
 MAX_PHOTOS      = 3
 MAX_PHOTO_BYTES = 5 * 1024 * 1024  # 5 MB per photo
+MAX_DESCRIPTION = 400
 SPAM_WORDS      = {"viagra", "crypto pump", "free money", "click here now"}
 
 
@@ -58,7 +59,9 @@ SPAM_WORDS      = {"viagra", "crypto pump", "free money", "click here now"}
 
 def _sanitize(text: str, limit: int = 2000) -> str:
     """Strip HTML tags and trim to limit."""
-    text = (text or "").strip()
+    if not isinstance(text, str):
+        return ""
+    text = text.strip()
     text = re.sub(r"<[^>]+>", "", text)
     return text[:limit]
 
@@ -81,9 +84,9 @@ def user_daily_count(conn, user: dict) -> int:
     return row["c"]
 
 
-def find_similar(conn, category: str, route_code: str | None, description: str) -> list[dict]:
-    """Return up to 5 recent open reports that look like duplicates."""
-    q      = """SELECT id, ref_code, category, route_code, status, created_at, description
+def has_similar_report(conn, category: str, route_code: str | None, description: str) -> bool:
+    """Check for duplicates without sharing another passenger's report."""
+    q      = """SELECT description
                 FROM ur_reports
                 WHERE withdrawn=0
                   AND status NOT IN ('rejected', 'resolved')
@@ -96,20 +99,11 @@ def find_similar(conn, category: str, route_code: str | None, description: str) 
 
     rows    = conn.execute(q, params).fetchall()
     needles = set(re.findall(r"[a-z0-9]{4,}", (description or "").lower()))
-    out     = []
     for row in rows:
         hay     = set(re.findall(r"[a-z0-9]{4,}", (row["description"] or "").lower()))
-        overlap = len(needles & hay)
-        if overlap >= 2 or (route_code and row["route_code"] == route_code):
-            out.append({
-                "id":         row["id"],
-                "ref_code":   row["ref_code"],
-                "category":   row["category"],
-                "route_code": row["route_code"],
-                "status":     row["status"],
-                "created_at": row["created_at"],
-            })
-    return out[:5]
+        if route_code or len(needles & hay) >= 2:
+            return True
+    return False
 
 
 def looks_like_spam(text: str) -> bool:
@@ -146,9 +140,34 @@ def create_report(
     if category not in CATEGORIES:
         return None, "Pick a valid report type."
 
-    description = _sanitize(data.get("description", ""), 2000)
+    raw_description = data.get("description")
+    if not isinstance(raw_description, str):
+        return None, f"Use 10 to {MAX_DESCRIPTION} characters to describe the issue."
+    # Count the same UTF-16 units as the browser's textarea limit.
+    description_length = len(raw_description.strip().encode("utf-16-le", errors="surrogatepass")) // 2
+    if description_length > MAX_DESCRIPTION:
+        return None, f"Use 10 to {MAX_DESCRIPTION} characters to describe the issue."
+    description = _sanitize(raw_description)
     if len(description) < 10:
         return None, "Please write a bit more about the problem (at least 10 characters)."
+
+    route = _sanitize(data.get("route_code"), 40)
+    stop = _sanitize(data.get("stop_name"), 120)
+    if not route and not stop:
+        return None, "Enter the route or stop where you saw the issue."
+
+    contact = data.get("contact") or ""
+    contact_error = "Enter a valid email or mobile number, or leave contact blank."
+    if not isinstance(contact, str):
+        return None, contact_error
+    contact = contact.strip()
+    if contact and (
+        len(contact) > 120 or not (
+            re.fullmatch(r"[^\s@<>]+@[^\s@<>.]+(?:\.[^\s@<>.]+)+", contact)
+            or re.fullmatch(r"(?:\+63|0)9[0-9]{9}", re.sub(r"[ ()-]", "", contact))
+        )
+    ):
+        return None, contact_error
 
     if looks_like_spam(description):
         return None, "This message looks like spam. Please rewrite your note."
@@ -164,8 +183,7 @@ def create_report(
             return None, "Each photo must be under 5 MB."
 
     # Warn about similar open reports — let the user confirm before submitting
-    similar = find_similar(conn, category, data.get("route_code"), description)
-    if data.get("confirm_similar") is not True and similar:
+    if data.get("confirm_similar") is not True and has_similar_report(conn, category, route, description):
         # Return the magic string "similar" — the API layer handles the 409 response
         return None, "similar"
 
@@ -174,22 +192,23 @@ def create_report(
 
     cur = conn.execute(
         """INSERT INTO ur_reports (
-            ref_code, reporter_type, user_role, user_id, user_name,
+            ref_code, reporter_type, user_role, user_id, user_name, followup_contact,
             category, route_code, stop_name,
             description, suggested_correction,
             lat, lng, observed_at,
             status, duplicate_of,
             created_at, updated_at
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (
             ref,
             "registered",
             user["role"],
             user["id"],
             user.get("fullname"),
+            contact or None,
             category,
-            _sanitize(data.get("route_code", ""), 40) or None,
-            _sanitize(data.get("stop_name", ""), 120) or None,
+            route or None,
+            stop or None,
             description,
             _sanitize(data.get("suggested_correction", ""), 1000) or None,
             data.get("lat"),
@@ -217,7 +236,6 @@ def create_report(
         "id":       rid,
         "ref_code": ref,
         "status":   "pending",
-        "similar":  similar,
         "message":  f"Thanks! Your report number is {ref}.",
     }, None
 
@@ -383,6 +401,7 @@ def _serialize(conn, row, include_internal: bool) -> dict:
         "route_code":           row["route_code"],
         "stop_name":            row["stop_name"],
         "description":          row["description"],
+        "followup_contact":     row["followup_contact"],
         "suggested_correction": row["suggested_correction"],
         "lat":                  row["lat"],
         "lng":                  row["lng"],

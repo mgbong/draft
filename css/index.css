@@ -160,8 +160,8 @@ body.landing-body {
 
 .landing-header .landing-nav-actions {
   display: flex;
-  flex: 0 1 190px;
-  flex-wrap: wrap;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
@@ -170,13 +170,14 @@ body.landing-body {
 .landing-header .landing-nav-actions > .landing-plan {
   min-height: 48px;
   padding: 0 20px;
-  border-radius: 13px;
-  color: var(--landing-bg);
+  border-radius: 9999px;
+  color: #0B1120;
   background: var(--landing-orange);
-  font-size: .9375rem;
+  font-size: 1rem;
   font-weight: 750;
 }
 .landing-header .landing-nav-actions > .landing-plan:hover {
+  color: #0B1120;
   background: var(--landing-orange-hover);
   transform: translateY(-1px);
 }

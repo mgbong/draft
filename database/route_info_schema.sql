@@ -165,6 +165,7 @@ CREATE TABLE IF NOT EXISTS ur_reports (
     user_role            TEXT    NOT NULL CHECK (user_role IN ('passenger','route_admin','system_admin')),
     user_id              INTEGER NOT NULL,         -- account id
     user_name            TEXT,                     -- denormalized fullname at submit time
+    followup_contact     TEXT,
 
     -- What they reported
     category             TEXT    NOT NULL,
@@ -252,3 +253,6 @@ CREATE TABLE IF NOT EXISTS ri_fare_rules (
 
 CREATE UNIQUE INDEX IF NOT EXISTS ri_fare_rules_scope_date
 ON ri_fare_rules(COALESCE(route_id, 0), mode, effective_from);
+CREATE TABLE IF NOT EXISTS ri_catalog_migrations (
+    name TEXT PRIMARY KEY
+);

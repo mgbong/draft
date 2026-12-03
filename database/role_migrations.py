@@ -12,7 +12,8 @@ def apply_role_migrations(conn: sqlite3.Connection) -> None:
             SELECT id, fullname, email, password_hash, contact, 'passenger', created_at, updated_at FROM commuters""")
     report_columns = {row[1] for row in conn.execute("PRAGMA table_info(ur_reports)")}
     for name, declaration in (
-        ("reviewer_id", "INTEGER"), ("reviewed_at", "TEXT"), ("review_notes", "TEXT")
+        ("reviewer_id", "INTEGER"), ("reviewed_at", "TEXT"), ("review_notes", "TEXT"),
+        ("followup_contact", "TEXT"),
     ):
         if report_columns and name not in report_columns:
             conn.execute(f"ALTER TABLE ur_reports ADD COLUMN {name} {declaration}")

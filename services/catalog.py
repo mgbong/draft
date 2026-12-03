@@ -34,8 +34,19 @@ def file_lines() -> list[dict]:
             "hours_from": line.get("hours_from"),
             "hours_to": line.get("hours_to"),
             "frequency_min": line.get("frequency_min"),
+            "operator_name": line.get("operator_name"),
+            "source_url": line.get("source_url"),
         })
     return out
+
+
+def comparison_mode(line: dict) -> str:
+    label = " ".join(str(line.get(key) or "") for key in ("code", "name", "operator_name")).casefold()
+    if line["mode"] == "bus" and ("mybus" in label or "my bus" in label):
+        return "mybus"
+    if "cibus" in label:
+        return "modern_jeepney"
+    return line["mode"]
 
 
 def lines_for_planner(conn, *, verified_fares_only=False) -> list[dict]:
@@ -86,6 +97,7 @@ def lines_for_planner(conn, *, verified_fares_only=False) -> list[dict]:
             "code": code,
             "name": row["name"],
             "mode": row["mode"],
+            "operator_name": row["operator_name"],
             "stops": detour or [stop["name"] for stop in stops],
             "blocked_stops": blocked_stops,
             "frequency_min": row["frequency_min"] if row["created_by_role"] != "system" else None,
@@ -119,10 +131,11 @@ def locations_for_search(conn) -> list[dict]:
         "SELECT name, lat, lng, city, barangay FROM ri_stops ORDER BY name"
     ).fetchall()
     if rows:
+        kinds = {place["name"]: place.get("type", "stop") for place in file_locations()}
         return [
             {
                 "name": r["name"],
-                "type": "stop",
+                "type": kinds.get(r["name"], "stop"),
                 "city": r["city"],
                 "barangay": r["barangay"],
                 "lat": r["lat"],

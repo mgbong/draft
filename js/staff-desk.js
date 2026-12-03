@@ -132,6 +132,7 @@ async function loadReports() {
       <p>${esc(r.category_label)} · ${esc(r.route_code || "—")}</p>
       <p class="ri-meta">${esc(r.description.slice(0, 120))}</p>
       <p class="ri-meta">${esc(r.review_notes || "No review note yet.")}</p>
+      ${r.followup_contact ? `<p class="ri-meta">Follow-up contact · ${esc(r.followup_contact)}</p>` : ""}
       ${r.status === "pending" ? `<button type="button" class="trip-mini-btn" data-st="under_review:${r.id}">Start review</button><button type="button" class="trip-mini-btn" data-st="rejected:${r.id}">Reject</button>` : ""}
       ${r.status === "under_review" ? `<button type="button" class="trip-mini-btn" data-st="approved:${r.id}">Approve</button><button type="button" class="trip-mini-btn" data-st="rejected:${r.id}">Reject</button><button type="button" class="trip-mini-btn" data-st="resolved:${r.id}">Mark resolved</button>` : ""}
       ${r.status === "approved" ? `<button type="button" class="trip-mini-btn" data-st="resolved:${r.id}">Mark resolved</button>` : ""}

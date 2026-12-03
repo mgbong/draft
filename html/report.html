@@ -3,130 +3,185 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Report a Problem — Biyahero</title>
+  <title>Report an issue — Biyahero</title>
   <link rel="preconnect" href="https://fonts.cdnfonts.com" />
   <link href="https://fonts.cdnfonts.com/css/mona-sans" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css" />
   <link rel="stylesheet" href="../css/shared.css" />
   <link rel="stylesheet" href="../css/commuter.css" />
   <link rel="stylesheet" href="../css/sm-shell.css" />
-  <link rel="stylesheet" href="../css/route-info.css" />
   <link rel="stylesheet" href="../css/biyahero-theme.css" />
   <link rel="stylesheet" href="../css/biyahero-design.css" />
+  <link rel="stylesheet" href="../css/index.css" />
+  <link rel="stylesheet" href="../css/report-page.css" />
 </head>
-<body class="sm-body">
+<body class="sm-body report-body">
   <a class="sm-skip" href="#main">Skip to content</a>
 
-  <div class="sm-page" id="app-shell">
-    <header class="sm-header site-nav">
-      <a class="sm-logo" href="/" aria-label="Biyahero home">
+  <header class="site-header landing-header">
+    <div class="header-inner landing-nav">
+      <a class="brand" href="/" aria-label="Biyahero home">
         <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
         <span>Biyahero</span>
       </a>
-      <nav class="sm-pillnav site-nav-links" aria-label="Main menu">
-        <a href="dashboard.html" class="sm-pillnav__item">Home</a>
-        <a href="plan-trip.html" class="sm-pillnav__item">Plan a Trip</a>
-        <a href="routes.html" class="sm-pillnav__item">Routes</a>
-        <a href="fare-guide.html" class="sm-pillnav__item">Fares</a>
-        <a href="updates.html" class="sm-pillnav__item">Updates</a>
-        <a href="report.html" class="sm-pillnav__item is-active" aria-current="page">Report issue</a>
-        <template data-account-nav>
-          <a href="commuter-profile.html" class="sm-pillnav__item">Profile</a>
-        </template>
+
+      <nav class="site-nav-links landing-nav-links" aria-label="Main navigation">
+        <a href="/">Home</a>
+        <a href="plan-trip.html">Plan a trip</a>
+        <a href="fare-guide.html">Fares</a>
+        <a href="updates.html">Updates</a>
+        <a href="report.html" aria-current="page">Report an issue</a>
       </nav>
-      <div class="sm-header__right site-nav-actions">
-        <div class="sm-user user-chip" title="Your account" hidden>
-          <div class="sm-user__avatar user-avatar" aria-hidden="true">??</div>
-          <span class="sm-user__name user-name">Loading…</span>
-        </div>
-        <button type="button" class="sm-iconbtn btn-logout" aria-label="Log in">
-          <i class="ri-login-box-line" aria-hidden="true"></i><span data-session-action>Log in</span>
-        </button>
-        <a class="site-nav-action" href="plan-trip.html">Plan a Trip</a>
+
+      <div class="landing-nav-actions">
+        <a class="landing-login btn-logout" href="login.html" aria-label="Log in"><span data-session-action>Log in</span></a>
+        <a class="site-nav-action landing-plan" href="plan-trip.html">Plan a Trip</a>
       </div>
+    </div>
+  </header>
+
+  <main class="report-page" id="main" tabindex="-1">
+    <header class="report-hero">
+      <h1>Report an issue</h1>
+      <p>Flag incorrect stops, outdated fares, or temporary route changes in Metro Cebu. Every submission is reviewed before published routes change.</p>
     </header>
 
-    <main class="sm-main" id="main" tabindex="-1">
-      <section class="sm-page-hero" aria-labelledby="page-hero-title">
+    <div class="report-layout">
+      <section class="report-card report-compose" aria-labelledby="compose-title">
+        <h2 id="compose-title">Submit a commuter report</h2>
+        <p>Route planning and fare estimates stay open to guests. Your draft saves in this tab as you type.</p>
 
-        <div class="sm-page-hero__copy">
-
-          <h1 class="sm-page-hero__title" id="page-hero-title">Report a problem</h1>
-          <p class="sm-page-hero__sub">Send a realtime note about traffic, detours, or wrong info. You only need an account here.</p>
-        </div>
-      </section>
-
-      <div class="page-body ri-body">
-        <div id="guest-gate" class="ri-gate" hidden>
-          <h2>Log in to send a realtime report</h2>
-          <p>Browsing and planning stay free. An account is only for reports so we can follow up and cut spam. Your draft is kept when you come back.</p>
-          <div class="ri-gate__actions">
-            <a class="sm-btn sm-btn--orange" data-login href="../html/login.html">Log in</a>
-            <a class="sm-btn sm-btn--glass" data-signup href="../html/commuter-signup.html">Sign up</a>
-            <a class="sm-btn sm-btn--glass" href="plan-trip.html">Keep planning as Guest</a>
+        <div id="guest-gate" class="report-gate">
+          <span class="report-lock" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="4" y="10" width="16" height="10" rx="2"/>
+              <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+            </svg>
+          </span>
+          <div>
+            <h3>Sign in to submit a report</h3>
+            <p>Log in or sign up so staff can follow up and cut down on spam. Your draft will be here when you return.</p>
+            <div class="report-actions">
+              <a class="report-button report-primary" data-login href="login.html?next=%2Fhtml%2Freport.html">Log in</a>
+              <a class="report-button" data-signup href="commuter-signup.html?next=%2Fhtml%2Freport.html">Sign up</a>
+              <a class="report-button" href="plan-trip.html">Keep planning as Guest <span aria-hidden="true">→</span></a>
+            </div>
           </div>
         </div>
+        <p id="staff-report-notice" class="report-message" hidden>Log in as a passenger to send a report. Staff can review reports in the route desk.</p>
 
-        <div id="form-section" hidden>
-          <form id="report-form" class="ri-card" novalidate>
-            <div id="form-error" class="input-error-msg" role="alert" hidden></div>
-            <div id="similar-box" class="ri-banner" hidden></div>
+        <form id="report-form">
+          <fieldset>
+            <legend>Category</legend>
+            <div class="report-categories">
+              <label><input type="radio" name="category" value="incorrect_stop" checked>Incorrect or missing stop</label>
+              <label><input type="radio" name="category" value="route_change">Route change or rerouting</label>
+              <label><input type="radio" name="category" value="outdated_fare">Outdated fare information</label>
+              <label><input type="radio" name="category" value="service_disruption">Road closure or traffic delay</label>
+              <label hidden><input type="radio" name="category" value="missing_stop" disabled>Missing stop</label>
+              <label hidden><input type="radio" name="category" value="other" disabled>Other route concern</label>
+            </div>
+          </fieldset>
 
-            <div class="form-group">
-              <label for="report-category">Category *</label>
-              <select id="report-category" required>
-                <option value="">Pick one</option>
-                <option value="incorrect_stop">Incorrect stop</option>
-                <option value="missing_stop">Missing stop</option>
-                <option value="outdated_fare">Outdated fare information</option>
-                <option value="route_change">Route change or detour not shown</option>
-                <option value="service_disruption">Service disruption or road closure</option>
-                <option value="other">Other route-related concern</option>
-              </select>
+          <div>
+            <div class="report-field-label">
+              <label for="report-location">Affected route or stop</label>
+              <span>Required</span>
             </div>
-            <div class="form-group">
-              <label for="report-route">Affected route code</label>
-              <input id="report-route" type="text" placeholder="e.g. 01K" autocomplete="off" />
+            <input id="report-location" name="location" type="text" maxlength="160" required
+              placeholder="e.g., Route 01K at Pier 1, or Banilad Flyover southbound stop" autocomplete="off">
+            <div class="report-quick">
+              <span>Quick fill</span>
+              <button type="button" data-location="01K Pier 1">01K Pier 1</button>
+              <button type="button" data-location="13C Banilad">13C Banilad</button>
+              <button type="button" data-location="04L IT Park">04L IT Park</button>
+              <button type="button" data-location="Osmeña Blvd">Osmeña Blvd</button>
             </div>
-            <div class="form-group">
-              <label for="report-stop">Affected stop</label>
-              <input id="report-stop" type="text" placeholder="Stop name" autocomplete="off" />
+          </div>
+
+          <div>
+            <div class="report-field-label">
+              <label for="report-desc">Description</label>
+              <span id="description-hint">Include a landmark, direction, or fare you saw</span>
             </div>
-            <div class="form-group">
-              <label for="report-desc">What happened? *</label>
-              <textarea id="report-desc" rows="4" required placeholder="Short, clear description"></textarea>
+            <textarea id="report-desc" name="description" rows="4" minlength="10" maxlength="400" required
+              aria-describedby="description-hint description-count"
+              placeholder="Describe what changed (e.g., Jeepney 01K now boards along M.J. Cuenco Ave beside Fort San Pedro due to road works)…"></textarea>
+            <div class="report-draft">
+              <span id="draft-status" role="status">Draft stays in this tab</span>
+              <span id="description-count">0 / 400</span>
             </div>
-            <div class="form-group">
-              <label for="report-suggest">Suggested correction</label>
-              <textarea id="report-suggest" rows="2" placeholder="e.g. correct fare or new stop name"></textarea>
+          </div>
+
+          <div>
+            <div class="report-field-label">
+              <label for="report-contact">Contact email or mobile</label>
+              <span id="contact-hint">Optional · for follow-up about this report</span>
             </div>
-            <div class="form-group">
-              <label for="report-when">When did you see this?</label>
-              <input id="report-when" type="datetime-local" />
-            </div>
-            <div class="form-group">
-              <label>Map pin (optional)</label>
-              <div class="ri-toolbar">
-                <input id="report-lat" type="text" placeholder="Latitude" aria-label="Latitude" />
-                <input id="report-lng" type="text" placeholder="Longitude" aria-label="Longitude" />
-                <button type="button" class="trip-mini-btn" id="use-my-location">Use my location</button>
+            <input id="report-contact" name="contact" type="text" maxlength="120" autocomplete="off"
+              aria-describedby="contact-hint" placeholder="commuter@example.com or 09XX XXX XXXX">
+          </div>
+
+          <details id="report-extras" hidden>
+            <summary>Add more details or photos</summary>
+            <div class="report-extra-fields">
+              <label>Suggested correction <input name="suggested_correction" type="text" maxlength="1000"></label>
+              <label>When did you see this? <input name="observed_at" type="datetime-local"></label>
+              <div class="report-coordinates">
+                <label>Latitude <input name="lat" type="number" min="-90" max="90" step="any"></label>
+                <label>Longitude <input name="lng" type="number" min="-180" max="180" step="any"></label>
+                <button type="button" class="report-button" id="use-my-location">Use my location</button>
               </div>
+              <label>Photos (up to 3, 5 MB each) <input name="photos" type="file" accept="image/*" multiple></label>
             </div>
-            <div class="form-group">
-              <label for="report-photos">Photos (max 3, 5 MB each)</label>
-              <input id="report-photos" type="file" accept="image/*" multiple />
-            </div>
-            <button type="submit" class="sm-btn sm-btn--orange">Send report</button>
-          </form>
-          <div id="report-confirm" hidden></div>
-        </div>
+          </details>
 
-        <h2 class="section-title">My reports</h2>
-        <div id="my-reports-list" aria-live="polite"></div>
-        <div id="report-detail" class="ri-card" hidden></div>
-      </div>
-    </main>
-  </div>
+          <p id="form-error" class="report-message report-error" role="alert" hidden></p>
+          <div id="similar-box" class="report-message" hidden>
+            <p>Staff already have a similar report. If yours adds something new, you can still send it.</p>
+            <button type="button" class="report-button" id="confirm-similar">Send anyway</button>
+          </div>
+          <div class="report-actions report-form-actions">
+            <button type="button" class="report-button" id="clear-draft">Clear draft</button>
+            <a class="report-button report-primary report-gate-submit" data-login id="guest-submit"
+              href="login.html?next=%2Fhtml%2Freport.html">Log in to submit report <span aria-hidden="true">→</span></a>
+            <button type="submit" class="report-button report-primary" id="submit-report" hidden>Send report <span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+        <p id="report-confirm" class="report-message report-success" role="status"></p>
+      </section>
+
+      <aside class="report-sidebar">
+        <section class="report-card" aria-labelledby="verify-title">
+          <h2 id="verify-title">How reports are verified</h2>
+          <p>Staff check passenger reports before making changes to published routes.</p>
+          <ol class="report-steps" role="list">
+            <li>
+              <span class="report-step-number" aria-hidden="true">1</span>
+              <div><h3>Passenger report</h3><p>Your report gets a tracking ID and starts as <em>Pending review</em>.</p></div>
+            </li>
+            <li>
+              <span class="report-step-number" aria-hidden="true">2</span>
+              <div><h3>Administrator review and verification</h3><p>Route staff check sources such as CCTO advisories, LTFRB fare tables, or what they see on the route.</p></div>
+            </li>
+            <li>
+              <span class="report-step-number" aria-hidden="true">3</span>
+              <div><h3>Approval and route update</h3><p>Once staff publish a verified change, it can appear on Plan a Trip or Route Updates.</p></div>
+            </li>
+          </ol>
+        </section>
+
+        <section class="report-card" aria-labelledby="my-reports-title">
+          <div class="report-card-heading">
+            <h2 id="my-reports-title">My reports</h2>
+            <span class="report-badge" id="reports-gate-badge">Sign in required</span>
+            <button type="button" class="report-chip" id="refresh-reports" hidden>Refresh</button>
+          </div>
+          <p class="report-empty" id="reports-status" role="status">Log in or create an account to submit reports and track their review status here.</p>
+          <div id="my-reports-list" class="report-history"></div>
+        </section>
+      </aside>
+    </div>
+  </main>
   <script src="../js/user-soft.js"></script>
   <script src="../js/user-reports.js"></script>
 </body>

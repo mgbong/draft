@@ -6,34 +6,33 @@
  * Does NOT redirect guests to login.
  */
 
-(async function () {
+window.biyaheroSessionReady = (async function () {
   let user = null;
-  let signedIn = false;
+  let verifiedUser = null;
 
   try {
     const res = await fetch("/api/me", { credentials: "same-origin" });
     if (res.ok) {
       const data = await res.json();
       if (data.ok) {
-        user = data;
-        signedIn = ["passenger", "route_admin", "system_admin"].includes(data.role);
-        sessionStorage.setItem("biyahero_user", JSON.stringify(user));
+        user = verifiedUser = data;
       }
-    } else {
-      sessionStorage.removeItem("biyahero_user");
+    }
+    try {
+      if (user) sessionStorage.setItem("biyahero_user", JSON.stringify(user));
+      else sessionStorage.removeItem("biyahero_user");
+    } catch (_) {
+      // The live session also works when browser storage is blocked.
     }
   } catch (_) {
-    const stored = sessionStorage.getItem("biyahero_user");
-    if (stored) {
-      try {
-        user = JSON.parse(stored);
-      } catch (_) {
-        /* ignore */
-      }
+    try {
+      user = JSON.parse(sessionStorage.getItem("biyahero_user"));
+    } catch (_) {
+      // Keep public pages usable when the session check fails.
     }
   }
 
-  signedIn = Boolean(user && ["passenger", "route_admin", "system_admin"].includes(user.role));
+  const signedIn = Boolean(user && ["passenger", "route_admin", "system_admin"].includes(user.role));
 
   if (signedIn) {
     document.querySelectorAll(".sm-user[hidden]").forEach((chip) => {
@@ -121,4 +120,5 @@
       }
     });
   });
+  return verifiedUser;
 })();

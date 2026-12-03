@@ -19,13 +19,7 @@ const TYPE_ICONS = {
   map: "ri-map-pin-add-line",
 };
 
-const TYPE_LABELS = {
-  landmark: "Landmark",
-  terminal: "Terminal",
-  barangay: "Barangay",
-  current: "My location",
-  map: "Map pin",
-};
+const LOCATION_CITIES = ["Cebu City", "Mandaue City", "Lapu-Lapu City", "Talisay City", "Minglanilla"];
 
 const DEBOUNCE_MS = 350;
 const RECENT_KEY = "biyahero_recent_places";
@@ -39,14 +33,14 @@ async function searchLocations(q) {
   if (_cache.has(key)) return { ok: true, results: _cache.get(key), error: null };
 
   try {
-    const res = await fetch(`/api/locations?q=${encodeURIComponent(key)}&limit=10`, {
+    const res = await fetch(`/api/locations?q=${encodeURIComponent(key)}&limit=30`, {
       credentials: "same-origin",
     });
     if (!res.ok) {
       return { ok: false, results: [], error: "Could not search right now. Try again." };
     }
     const data = await res.json();
-    const results = data.ok ? data.results : [];
+    const results = data.ok ? data.results.filter(place => LOCATION_CITIES.includes(place.city)) : [];
     if (_cache.size >= 50) _cache.delete(_cache.keys().next().value);
     _cache.set(key, results);
     return { ok: true, results, error: null };
@@ -113,10 +107,13 @@ function buildDropdown(results, onSelect, highlightText, emptyMsg) {
     grouped.get(city).push(loc);
   });
 
-  grouped.forEach((locs, city) => {
+  for (const city of LOCATION_CITIES) {
+    const locs = grouped.get(city);
+    if (!locs?.length) continue;
     const group = document.createElement("li");
     group.className = "loc-dropdown__group";
-    group.setAttribute("role", "presentation");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", city);
 
     const cityLabel = document.createElement("span");
     cityLabel.className = "loc-dropdown__city";
@@ -140,9 +137,9 @@ function buildDropdown(results, onSelect, highlightText, emptyMsg) {
       item.querySelector("i").className = Object.hasOwn(TYPE_ICONS, loc.type)
         ? TYPE_ICONS[loc.type] : "ri-map-pin-line";
       item.querySelector(".loc-dropdown__name").textContent = loc.name;
-      const type = Object.hasOwn(TYPE_LABELS, loc.type) ? TYPE_LABELS[loc.type] : loc.type || "Place";
+      const type = loc.type === "terminal" ? "terminal" : "stop";
       item.querySelector(".loc-dropdown__meta").textContent = [loc.barangay || loc.address, type]
-        .filter(Boolean).join(" · ");
+        .filter(Boolean).join(" • ");
 
       item.addEventListener("mousedown", event => event.preventDefault());
       item.addEventListener("click", () => onSelect(loc));
@@ -151,7 +148,7 @@ function buildDropdown(results, onSelect, highlightText, emptyMsg) {
     });
 
     ul.appendChild(group);
-  });
+  }
 
   return ul;
 }
@@ -168,6 +165,10 @@ function initLocationPicker(wrapper) {
   let selectedLoc = null;
   let dropdown = null;
   let debounceTimer = null;
+  let requestId = 0;
+  input.setAttribute("aria-expanded", "false");
+  input.setAttribute("aria-haspopup", "listbox");
+  input.setAttribute("role", "combobox");
 
   function setError(msg) {
     input.classList.add("loc-input--error");
@@ -188,15 +189,21 @@ function initLocationPicker(wrapper) {
   function closeDropdown() {
     dropdown?.remove();
     dropdown = null;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-controls");
   }
 
   function openDropdown(results, emptyMsg) {
     closeDropdown();
     dropdown = buildDropdown(results, selectLoc, input.value, emptyMsg);
+    dropdown.id = `${input.id}-locations`;
+    input.setAttribute("aria-controls", dropdown.id);
+    input.setAttribute("aria-expanded", "true");
     wrapper.appendChild(dropdown);
   }
 
   function selectLoc(loc) {
+    requestId += 1;
     selectedLoc = loc;
     input.value = loc.name;
     if (hiddenInput) hiddenInput.value = loc.name;
@@ -210,6 +217,7 @@ function initLocationPicker(wrapper) {
   }
 
   function clearPicker() {
+    requestId += 1;
     selectedLoc = null;
     input.value = "";
     if (hiddenInput) hiddenInput.value = "";
@@ -221,9 +229,20 @@ function initLocationPicker(wrapper) {
     wrapper.dispatchEvent(new CustomEvent("location-cleared", { bubbles: true }));
   }
 
-  input.addEventListener("input", () => {
+  async function showMatches() {
     const q = input.value.trim();
+    const request = ++requestId;
+    const { ok, results, error } = await searchLocations(q);
+    if (request !== requestId || input.value.trim() !== q || selectedLoc || document.activeElement !== input) return;
+    openDropdown(ok ? results : [], ok
+      ? (results.length ? null : "No listed places found. Try a different name or pick on the map.")
+      : error);
+  }
+
+  input.addEventListener("input", () => {
     clearTimeout(debounceTimer);
+    requestId += 1;
+    closeDropdown();
 
     if (selectedLoc && input.value !== selectedLoc.name) {
       selectedLoc = null;
@@ -234,39 +253,15 @@ function initLocationPicker(wrapper) {
       wrapper.dispatchEvent(new CustomEvent("location-cleared", { bubbles: true }));
     }
 
-    if (q.length === 0) {
-      const recents = getRecents();
-      if (recents.length) openDropdown(recents);
-      else closeDropdown();
-      return;
-    }
-
-    debounceTimer = setTimeout(async () => {
-      const { ok, results, error } = await searchLocations(q);
-      if (input.value.trim() !== q || selectedLoc || document.activeElement !== input) return;
-      if (!ok) {
-        openDropdown([], error);
-        return;
-      }
-      openDropdown(
-        results,
-        results.length ? null : `No places found for "${q}". Try another name or pick on the map.`
-      );
-    }, DEBOUNCE_MS);
+    debounceTimer = setTimeout(showMatches, DEBOUNCE_MS);
   });
 
-  input.addEventListener("focus", async () => {
-    const q = input.value.trim();
-    if (!q) {
-      const recents = getRecents();
-      if (recents.length) openDropdown(recents);
-      return;
-    }
-    const { ok, results, error } = await searchLocations(q);
-    if (document.activeElement === input && input.value.trim() === q && !selectedLoc) {
-      openDropdown(ok ? results : [], ok ? null : error);
-    }
-  });
+  function browseMatches() {
+    clearTimeout(debounceTimer);
+    if (!selectedLoc && !dropdown) showMatches();
+  }
+  input.addEventListener("focus", browseMatches);
+  input.addEventListener("click", browseMatches);
 
   wrapper.addEventListener("focusout", event => {
     if (!wrapper.contains(event.relatedTarget)) closeDropdown();
@@ -276,10 +271,17 @@ function initLocationPicker(wrapper) {
     if (event.key === "Escape" && dropdown) {
       event.preventDefault();
       input.focus();
+      requestId += 1;
       closeDropdown();
       return;
     }
-    if (!dropdown) return;
+    if (!dropdown) {
+      if (event.key === "ArrowDown" && event.target === input && !selectedLoc) {
+        event.preventDefault();
+        browseMatches();
+      }
+      return;
+    }
     const items = [...dropdown.querySelectorAll(".loc-dropdown__item")];
     const index = items.indexOf(document.activeElement);
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {

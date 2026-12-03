@@ -13,7 +13,13 @@ document.querySelectorAll("[data-signup-form]").forEach((form) => {
   const confirmation = form.querySelector('input[name="confirm"]');
   const feedback    = form.querySelector(".signup-feedback");
   const apiEndpoint = form.dataset.api;       // e.g. "/api/commuter/signup"
-  const redirectUrl = form.dataset.redirect;  // e.g. "/html/dashboard.html"
+  let redirectUrl = form.dataset.redirect;  // e.g. "/html/dashboard.html"
+  const returnTo = new URLSearchParams(window.location.search).get("next");
+  if (redirectUrl === "/html/login.html" && /^\/html\/report\.html(?:\?|$)/.test(returnTo || "")) {
+    redirectUrl += "?" + new URLSearchParams({ next: returnTo });
+    const loginLink = document.querySelector('.auth-card__footer a[href="login.html"]');
+    if (loginLink) loginLink.href = redirectUrl;
+  }
 
   // ── Password match validation ─────────────────────────────────────────────
   const validateConfirmation = () => {

@@ -21,11 +21,11 @@ const validationEl = document.querySelector("#trip-validation-msg");
 const sortSelect = document.querySelector("#route-sort");
 const maxTransfersEl = document.querySelector("#pref-max-transfers");
 const maxWalkEl = document.querySelector("#pref-max-walk");
-const modeSelect = document.querySelector("#pref-mode");
 const fitButton = document.querySelector("#fit-trip");
 const mapPickToggle = document.querySelector("#map-pick-toggle");
 const mapPickTargetSelect = document.querySelector("#map-pick-target");
 const searchForm = document.querySelector("#trip-search-form");
+const tripDraftKey = "biyahero_trip_login_draft";
 const mainNav = document.querySelector(".trip-nav-menu");
 const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 const syncMotionPreference = () => document.body.classList.toggle("motion-reduced", Boolean(reduceMotion?.matches));
@@ -59,13 +59,13 @@ const mapPickCancel = document.querySelector("#map-pick-cancel");
 if (leafletAvailable) L.Icon.Default.imagePath = "../api/leaflet/dist/images/";
 
 const map = leafletAvailable ? L.map(mapEl, { zoomControl: true, scrollWheelZoom: true }).setView(CEBU_CENTER, 13) : null;
-if (map) L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+if (map) L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
-  attribution: "&copy; OpenStreetMap contributors",
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
 }).once("tileerror", () => {
-  setValidation("Map tiles could not load. Your route steps are still available below.");
-  setStatus("Map unavailable. Use the route steps below for full directions.");
+  document.querySelector("#map-fallback").hidden = false;
 }).addTo(map);
+if (!map) document.querySelector("#map-fallback").hidden = false;
 
 const routeLayer = map ? L.layerGroup().addTo(map) : null;
 const endpointsLayer = map ? L.layerGroup().addTo(map) : null;
@@ -80,7 +80,71 @@ let lastQuery = null;
 let pendingSearch;
 let routeBounds = [];
 let renderedLegs = [];
-let activeModes = [];
+let comparedRoutes = null;
+let activeMode = "all";
+let searchSuggestions = [];
+let selectedOnMap = null;
+let livePuck = null;
+let streetSteps = [];
+let streetMetrics = null;
+const streetEstimates = new Map();
+let presetRequest = 0;
+
+const navigation = TripNavigation.create({
+  onGeometry: (route, parts, steps) => {
+    streetSteps = steps;
+    if (parts.every((part, index) => part || !route.legs[index].distance_m)) {
+      streetMetrics = parts.reduce((total, part, index) => ({
+        minutes: total.minutes + (part?.minutes || 0) + (route.legs[index].expected_wait_min || 0),
+        meters: total.meters + (part?.meters || 0),
+      }), { minutes: 0, meters: 0 });
+      streetEstimates.set(route.id, streetMetrics);
+      updateModeTimes();
+    }
+    drawRoutePlan(route, parts);
+    paintStreetGuide();
+    const metrics = resultsEl.querySelector(".rs-card.is-active [data-trip-metrics]");
+    if (metrics) metrics.innerHTML = routeMetrics(route);
+    if (streetMetrics) document.querySelector("#trip-mode-distance").textContent = TripNavigation.formatDistance(streetMetrics.meters);
+  },
+  onStateChange: syncGuideButtons,
+  describeRoute: route => {
+    const rides = route.legs.filter(leg => leg.type === "transit");
+    return {
+      codes: [...new Set(rides.map(leg => leg.line_code))].join(" / ") || "Walk",
+      mode: [...new Set(rides.map(modeLabel))].join(" / ") || "Walking",
+      fare: Number.isFinite(route.summary.fare_php) ? formatFare(route.summary.fare_php) : "Fare unavailable",
+    };
+  },
+  onPreview: place => map?.panTo([place.lat, place.lng]),
+  onPosition: (place, heading) => {
+    if (!map) return;
+    const coords = [place.lat, place.lng];
+    if (!livePuck) {
+      livePuck = L.marker(coords, {
+        zIndexOffset: 1000,
+        interactive: false,
+        keyboard: false,
+        icon: L.divIcon({
+          className: "trip-live-puck",
+          html: '<span class="trip-live-puck__arrow"></span>',
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
+        }),
+      }).addTo(map);
+    }
+    livePuck.setLatLng(coords);
+    if (heading !== null) {
+      livePuck.getElement()?.style.setProperty("--trip-bearing", heading + "deg");
+      livePuck.getElement()?.classList.add("has-bearing");
+    }
+    if (!map.getBounds().pad(-.2).contains(coords)) map.panTo(coords, { animate: !reduceMotion?.matches });
+  },
+  onClearPosition: () => {
+    livePuck?.remove();
+    livePuck = null;
+  },
+});
 
 drawRoutePlan(null);
 
@@ -127,12 +191,70 @@ function clearValidation() {
   setValidation("");
 }
 
-function modeIcon(mode) {
-  if (mode === "walk") return "ri-walk-line";
-  if (mode === "bus") return "ri-bus-2-line";
-  if (mode === "ferry") return "ri-ship-line";
-  if (mode === "train") return "ri-train-line";
-  return "ri-bus-line";
+function endpointLabel(place) {
+  return place?.name ? place.name + (place.city ? " (" + place.city.toUpperCase() + ")" : "") : "";
+}
+
+function modeLabel(leg) {
+  const description = [leg.line_code, leg.line_name, leg.operator_name].join(" ").toLowerCase();
+  if (description.includes("mybus") || description.includes("my bus")) return "MyBus";
+  if (description.includes("cibus")) return "CIBUS";
+  if (leg.mode === "modern_jeepney") return "Modern Jeepney";
+  if (leg.mode === "jeepney") return "Traditional Jeepney";
+  return leg.mode === "bus" ? "Bus" : leg.mode.replaceAll("_", " ");
+}
+
+function displayRoute(route) {
+  if (selectedOnMap === route) return;
+  selectedOnMap = route;
+  streetSteps = [];
+  streetMetrics = null;
+  paintStreetGuide();
+  const modeDistance = document.querySelector("#trip-mode-distance");
+  modeDistance.textContent = route ? TripNavigation.formatDistance(route.summary.distance_m) : "";
+  drawRoutePlan(route);
+  navigation.select(route);
+}
+
+const formatFare = value => new Intl.NumberFormat("en-PH", {
+  style: "currency", currency: "PHP", currencyDisplay: "narrowSymbol",
+}).format(value);
+
+function routeMetrics(route) {
+  const estimate = streetEstimates.get(route.id);
+  const minutes = estimate?.minutes ?? route.summary.duration_min;
+  const meters = estimate?.meters ?? route.summary.distance_m;
+  return `<strong>${Number.isFinite(minutes) ? TripNavigation.formatTime(minutes) : "Time unavailable"}</strong>${
+    Number.isFinite(meters) ? ` <span>(${TripNavigation.formatDistance(meters)})</span>` : ""
+  }`;
+}
+
+function syncGuideButtons() {
+  for (const button of resultsEl.querySelectorAll("[data-start-live]")) {
+    button.disabled = !navigation.canStart();
+  }
+}
+
+function paintStreetGuide() {
+  const list = resultsEl.querySelector("[data-street-steps]");
+  if (!list) return;
+  list.parentElement.hidden = !streetSteps.some(step => Number.isFinite(step.meters));
+  const count = streetSteps.filter(step => step.meters > 0).length;
+  list.parentElement.querySelector("[data-street-count]").textContent =
+    count ? ` (${count} segment${count === 1 ? "" : "s"})` : "";
+  const rows = streetSteps.map(step => {
+    const row = document.createElement("li");
+    const label = document.createElement("span");
+    label.textContent = step.title;
+    row.append(label);
+    if (Number.isFinite(step.meters) && step.meters > 0) {
+      const length = document.createElement("span");
+      length.textContent = TripNavigation.turnDistance(step.meters);
+      row.append(length);
+    }
+    return row;
+  });
+  list.replaceChildren(...rows);
 }
 
 function sortRoutes(list, sortKey) {
@@ -185,11 +307,11 @@ function mapLegend(entries, verification = "") {
         : `<circle cx="14" cy="7" r="6" fill="${entry.color}" stroke="#fff" stroke-width="2"/>`}
     </svg> ${escapeHtml(entry.label)}</li>`).join("")}</ul>
     ${verification ? `<p>${escapeHtml(verification)}</p>` : ""}
-    <p>Walking lines show straight-line distance. Transit paths follow catalog stop geometry.</p>`;
+    <p>Dotted lines show walking. Street paths may differ from the vehicle's actual route.</p>`;
   container.open = isOpen;
 }
 
-function drawRoutePlan(route) {
+function drawRoutePlan(route, streetParts = []) {
   if (!map) return;
   routeLayer.clearLayers();
   renderedLegs = [];
@@ -221,11 +343,12 @@ function drawRoutePlan(route) {
   const atSamePoint = (a, b) => a.lat === b.lat && a.lng === b.lng;
   const rides = route.legs.filter(leg => leg.type === "transit");
   route.legs.forEach((leg, index) => {
-    const coords = (leg.geometry?.coordinates || []).map(([lng, lat]) => [lat, lng]);
+    const street = streetParts[index];
+    const coords = (street?.coordinates || leg.geometry?.coordinates || []).map(([lng, lat]) => [lat, lng]);
     const walking = leg.type === "walk";
     if (!walking) ride += 1;
-    const label = walking ? "Walking distance guide" :
-      `Leg ${ride} · ${leg.mode.replaceAll("_", " ")} ${leg.line_code}${leg.geometry?.approximate ? " (schematic)" : ""}`;
+    const label = walking ? (street ? "Walking path" : "Walking distance guide") :
+      `Leg ${ride} · ${modeLabel(leg)} ${leg.line_code}${!street && leg.geometry?.approximate ? " (schematic)" : ""}`;
     const color = walking ? "#94A3B8" : "#F97316";
     const dashArray = walking ? "2 8" : null;
     if (coords.length >= 2 && leg.distance_m > 0) {
@@ -237,7 +360,26 @@ function drawRoutePlan(route) {
         .bindPopup(`<strong>${escapeHtml(label)}</strong><br>${popup}`)
         .on("click", () => focusLeg(index, true));
       renderedLegs[index] = { path, weight };
-      routeBounds.push(...coords);
+      const bounds = path.getBounds();
+      routeBounds.push(bounds.getSouthWest(), bounds.getNorthEast());
+      if (!walking || leg.distance_m >= 180 || !rides.length) {
+        const segmentLengths = coords.slice(1).map((point, i) => map.distance(coords[i], point));
+        let half = segmentLengths.reduce((sum, value) => sum + value, 0) / 2;
+        const mid = segmentLengths.findIndex(length => {
+          if (half <= length) return true;
+          half -= length;
+          return false;
+        });
+        if (mid >= 0) {
+          const part = segmentLengths[mid] ? half / segmentLengths[mid] : 0;
+          const anchor = coords[mid].map((value, axis) => value + (coords[mid + 1][axis] - value) * part);
+          const minutes = street ? street.minutes + (leg.expected_wait_min || 0) : leg.duration_min;
+          L.tooltip({ permanent: true, direction: "top", offset: [0, -5], className: "trip-map-eta" })
+            .setLatLng(anchor)
+            .setContent(TripNavigation.measure(minutes, street?.meters ?? leg.distance_m))
+            .addTo(routeLayer);
+        }
+      }
     }
     if (walking) return;
 
@@ -273,40 +415,41 @@ function drawRoutePlan(route) {
   mapLegend(entries, route.verification);
   map.invalidateSize();
   fitTrip();
-  setStatus(`Showing: ${route.summary.mode_chain_text}`);
+  setStatus(endpointLabel(window.LocationPickers?.["start-picker"]?.getSelected()) + " → " +
+    endpointLabel(window.LocationPickers?.["dest-picker"]?.getSelected()));
 }
 
-function renderLegDetail(leg, index) {
-  const mapButton = map && leg.distance_m > 0 ?
-    `<button type="button" class="trip-mini-btn" data-map-leg="${index}">Show on map</button>` : "";
-  if (leg.type === "walk") {
-    const steps = (leg.steps || [])
-      .map((s) => `<li>${escapeHtml(s.instruction)}${s.accessibility ? ` <em>(${escapeHtml(s.accessibility)})</em>` : ""}</li>`)
-      .join("");
-    return `
-      <div class="rs-leg rs-leg--walk">
-        <div class="rs-leg__head"><i class="${modeIcon("walk")}" aria-hidden="true"></i> Walk · ${leg.distance_m} m · ~${leg.duration_min} min</div>
-        <p>${escapeHtml(leg.from.name)} → ${escapeHtml(leg.to.name)}</p>
-        <ol>${steps}</ol>
-        ${mapButton}
-      </div>`;
-  }
-
-  const steps = (leg.steps || []).map((s) => `<li>${escapeHtml(s.instruction)}</li>`).join("");
-  return `
-    <div class="rs-leg rs-leg--transit">
-      <div class="rs-leg__head">
-        <i class="${modeIcon(leg.mode)}" aria-hidden="true"></i>
-        ${escapeHtml(leg.line_code)} · ${escapeHtml(leg.line_name || "")} · ~${leg.duration_min} min
+function renderBoardingTimeline(legs) {
+  const steps = legs.map((leg, index) => ({ leg, index }))
+    .filter(({ leg }) => leg.type !== "walk" || leg.distance_m > 0);
+  const row = (kind, title, instruction, note = "", mapButton = "") => `
+    <li class="trip-guide-step trip-guide-step--${kind}">
+      <div>
+        <h4>${escapeHtml(title)}</h4>
+        <p>${escapeHtml(instruction)}</p>
+        ${note ? `<p class="trip-guide-note">${escapeHtml(note)}</p>` : ""}
       </div>
-      <p><span class="rs-dot rs-dot--board"></span> Board: <strong>${escapeHtml(leg.boarding.name)}</strong>
-        ${leg.boarding.landmark ? `(near ${escapeHtml(leg.boarding.landmark)})` : ""}</p>
-      <p class="rs-muted">${escapeHtml(leg.vehicle_sign || "")} · ${leg.stops_count} stop(s) · wait ~${leg.expected_wait_min} min</p>
-      <p><span class="rs-dot rs-dot--drop"></span> Get off: <strong>${escapeHtml(leg.dropoff.name)}</strong></p>
-      <p class="rs-fare">${escapeHtml(leg.fare?.label || "Fare unknown")}</p>
-      <ol>${steps}</ol>
-        ${mapButton}
-    </div>`;
+      ${mapButton}
+    </li>`;
+  return `<ol class="trip-guide-timeline" role="list">${steps.map(({ leg, index }, position) => {
+    const final = position === steps.length - 1;
+    const mapButton = map && leg.distance_m > 0
+      ? `<button type="button" class="trip-mini-btn trip-guide-map" data-map-leg="${index}">Show on map</button>` : "";
+    if (leg.type === "walk") {
+      const title = final ? "Walk to your destination" : position === 0 ? "Walk to stop" : "Walk to the next stop";
+      return row(final ? "arrive" : "walk", title, `Walk about ${leg.distance_m} m to ${leg.to.name}.`,
+        leg.steps?.[0]?.accessibility, mapButton);
+    }
+    const notes = [
+      leg.vehicle_sign,
+      Number.isFinite(leg.expected_wait_min) ? `About ${TripNavigation.formatTime(leg.expected_wait_min)} wait` : "",
+      Number.isFinite(leg.ride_min) ? `About ${TripNavigation.formatTime(leg.ride_min)} on board` : "",
+      Number.isFinite(leg.fare?.amount) ? formatFare(leg.fare.amount) + " fare" : "",
+    ].filter(Boolean).join(" · ");
+    return row("board", "Board " + leg.line_code,
+      `Take ${leg.line_code} (${modeLabel(leg)}) from ${leg.boarding.name}.`, notes, mapButton)
+      + row(final ? "arrive" : "drop", final ? "Drop-off & arrive" : "Drop off", `Get off at ${leg.dropoff.name}.`);
+  }).join("")}</ol>`;
 }
 
 function renderResults(suggestions = []) {
@@ -315,7 +458,6 @@ function renderResults(suggestions = []) {
   if (!routePlans.length) {
     resultsEl.innerHTML = `
       <div class="rs-empty" role="status">
-        <i class="ri-route-line" aria-hidden="true"></i>
         <h2 id="results-heading">No validated route found. Try another location.</h2>
         <p>We could not build a route within these preferences.</p>
         <ul>${(suggestions.length ? suggestions : [
@@ -332,33 +474,29 @@ function renderResults(suggestions = []) {
   if (!activeRouteId || !sorted.find((r) => r.id === activeRouteId)) {
     activeRouteId = sorted[0].id;
   }
+  const streetGuide = resultsEl.querySelector(".rs-card.is-active [data-street-guide]");
+  const closedGuideId = streetGuide && !streetGuide.open
+    ? streetGuide.closest("[data-route-card]").dataset.routeCard : null;
 
-  const cards = (itineraryOpen ? sorted.filter(route => route.id === activeRouteId) : sorted)
-    .map((route) => {
+  const cards = sorted
+    .map((route, index) => {
       const s = route.summary;
       const active = route.id === activeRouteId ? " is-active" : "";
+      const expanded = Boolean(active && itineraryOpen);
       const metric = { fastest: "duration_min", cheapest: "fare_php", fewest_transfers: "transfers", shortest_walk: "walk_meters" }[sortKey];
       const metricValue = s[metric];
       const topHasMetric = !metric || (metricValue !== null && metricValue !== undefined && metricValue !== "" && Number.isFinite(Number(metricValue)));
       const criterion = { fastest: "Fastest", cheapest: "Cheapest", fewest_transfers: "Fewest transfers", shortest_walk: "Shortest walk" }[sortKey];
-      const rec = route.id === sorted[0].id && topHasMetric
-        ? `<span class="rs-pill rs-pill--rec">${criterion}</span>`
-        : `<span class="rs-pill">${s.transfers === 0 ? "Direct" : s.transfers + " transfer(s)"}</span>`;
+      const ranked = index === 0 && topHasMetric;
+      const rec = ranked ? `<span class="rs-pill rs-pill--rec">${criterion}</span>` : "";
 
       const transitLegs = route.legs.filter(leg => leg.type === "transit");
       const codes = [...new Set(transitLegs.map(leg => leg.line_code).filter(Boolean))];
-      const modeNames = [...new Set(transitLegs.map(leg => {
-        if (leg.mode === "bus") return "Modern Bus";
-        if (leg.mode === "modern_jeepney") return "Modern Jeepney";
-        if (leg.mode === "jeepney") return "Jeepney";
-        return leg.mode.replaceAll("_", " ");
-      }))];
+      const modes = [...new Set(transitLegs.map(modeLabel))];
       const routeCodes = codes.length
         ? codes.map(code => `<span class="trip-route-code">${escapeHtml(code)}</span>`).join("")
         : '<span class="trip-route-code">Walk only</span>';
-      const modeTags = (modeNames.length ? modeNames : ["Walking"]).map(name =>
-        `<span class="trip-mode-tag"><i class="${modeIcon(name === "Walking" ? "walk" : transitLegs.find(leg => (leg.mode === "bus" ? "Modern Bus" : leg.mode === "modern_jeepney" ? "Modern Jeepney" : "Jeepney") === name)?.mode || "jeepney")}" aria-hidden="true"></i>${escapeHtml(name)}</span>`
-      ).join("");
+      const modeTags = modes.map(name => `<span class="trip-mode-tag">${escapeHtml(name)}</span>`).join("");
 
       const xfers = (route.transfers || [])
         .map(
@@ -371,46 +509,54 @@ function renderResults(suggestions = []) {
         .join("");
 
       const legs =
-        itineraryOpen
-          ? `<div class="rs-detail" id="route-detail"><h3 class="trip-guide-title">Step-by-step boarding &amp; drop-off guide</h3>${route.legs.map(renderLegDetail).join("")}${xfers}
+        expanded
+          ? `<div class="rs-detail" id="route-guide-${index}">
+              <div class="trip-guide-head">
+                <h3 class="trip-guide-title">Step-by-step boarding &amp; drop-off guide</h3>
+                <button type="button" class="trip-mini-btn trip-live-button" data-start-live disabled>Start Live Navigation</button>
+              </div>
+              ${renderBoardingTimeline(route.legs)}${xfers}
               ${route.legs.flatMap(leg => (leg.advisories || []).map(notice =>
                 `<p><strong>${escapeHtml(notice.title)}</strong> · ${escapeHtml(leg.line_code)} ·
                 ${escapeHtml(notice.verified_badge)}<br>${escapeHtml(notice.description)}<br>
                 ${escapeHtml(notice.source?.label)} · ${escapeHtml(notice.last_updated)}<br>
                 Effective: ${escapeHtml(notice.starts_at)} ${notice.ends_at ? "to " + escapeHtml(notice.ends_at) : ""}</p>`
               )).join("")}
+              <details class="trip-street-guide" data-street-guide ${closedGuideId === route.id ? "" : "open"} hidden>
+                <summary>OSRM turn-by-turn street path<span data-street-count></span></summary>
+                <ol data-street-steps tabindex="0" aria-label="Street instructions"></ol>
+              </details>
               <button type="button" class="trip-mini-btn" data-save-route="${escapeHtml(route.id)}">
-                <i class="ri-heart-line" aria-hidden="true"></i> Save on this device
+                Save on this device
               </button>
             </div>`
-          : "";
+          : `<div id="route-guide-${index}" hidden></div>`;
 
       return `
-      <article class="rs-card${active}">
-        <div class="rs-card__top">
-          <div class="trip-card-identity"><div class="trip-route-codes">${routeCodes}</div><div class="trip-mode-tags">${modeTags}</div></div>
-          ${rec}
+      <article class="rs-card${active}${ranked ? " is-ranked" : ""}" data-route-card="${escapeHtml(route.id)}">
+        <div class="trip-card-summary">
+          <div class="rs-card__top">
+            <div class="trip-card-identity"><div class="trip-route-codes">${routeCodes}${modeTags}${rec}</div></div>
+            <strong class="trip-result-fare">${Number.isFinite(s.fare_php) ? formatFare(s.fare_php) : "Fare unavailable"}</strong>
+          </div>
+          <div class="trip-card-metrics">
+            <div class="rs-card__meta">
+              <span data-trip-metrics>${routeMetrics(route)}</span>
+              <span>${s.transfers === 0 ? "<strong>Direct</strong> (0 transfers)" : `<strong>${s.transfers}</strong> ${s.transfers === 1 ? "transfer" : "transfers"}`}</span>
+              <span>${s.walk_meters == null ? "Walk unavailable" : `<strong>${s.walk_meters > 0 ? "~" : ""}${s.walk_meters} m</strong> walk`}</span>
+            </div>
+            <div class="trip-card-actions">
+              ${map && !active ? `<button type="button" class="trip-mini-btn" data-route-id="${escapeHtml(route.id)}">Show route on map</button>` : ""}
+              <button type="button" class="trip-guide-toggle" data-view-itinerary="${escapeHtml(route.id)}"
+                aria-expanded="${expanded}" aria-controls="route-guide-${index}">${expanded ? "Hide boarding guide" : "View boarding guide"}</button>
+            </div>
+          </div>
+          <p class="rs-card__hint">${escapeHtml(route.verification)}</p>
+          ${!expanded ? route.legs.flatMap(leg => (leg.advisories || []).map(notice =>
+            `<p class="rs-card__hint">${escapeHtml(leg.line_code)} · ${escapeHtml(notice.title)}</p>`
+          )).join("") : ""}
         </div>
-        <div class="rs-card__meta">
-          <span><strong>${escapeHtml(s.time_label || `About ${s.duration_min} min`)}</strong></span>
-          <span><strong>${escapeHtml(s.fare_label || "Fare estimate unavailable.")}</strong></span>
-          <span><strong>${s.transfers ?? "Unavailable"}</strong> ${s.transfers === 1 ? "transfer" : "transfers"}</span>
-          <span><strong>${s.walk_meters == null ? "Unavailable" : `~${s.walk_meters} m`}</strong> straight-line walk</span>
-        </div>
-        <p class="rs-card__times">${escapeHtml(s.departure_label)} · ${escapeHtml(s.arrival_label)}</p>
-        ${
-          s.time_breakdown
-            ? `<p class="rs-card__hint">Ride ${s.time_breakdown.riding_min ?? "—"} · Walk ${s.time_breakdown.walking_min ?? "—"} · Wait ${s.time_breakdown.waiting_min ?? "—"} min</p>`
-            : `<p class="rs-card__hint">Tap to open steps and update the map.</p>`
-        }
-        <p class="rs-card__hint">${escapeHtml(route.verification)}</p>
-        ${!itineraryOpen ? route.legs.flatMap(leg => (leg.advisories || []).map(notice =>
-          `<p class="rs-card__hint">${escapeHtml(leg.line_code)} · ${escapeHtml(notice.title)}</p>`
-        )).join("") : ""}
-        ${itineraryOpen ? legs : `
-          ${map ? `<button type="button" class="trip-mini-btn" data-route-id="${escapeHtml(route.id)}"
-            aria-pressed="${route.id === activeRouteId}">Show route on map</button>` : ""}
-          <button type="button" class="trip-mini-btn" data-view-itinerary="${escapeHtml(route.id)}" aria-expanded="false" aria-controls="route-detail">View itinerary</button>`}
+        ${legs}
       </article>`;
     })
     .join("");
@@ -425,25 +571,33 @@ function renderResults(suggestions = []) {
 
   resultsEl.innerHTML = `
     <div class="rs-head">
-      <div>
-        <h2 class="rs-title" id="results-heading">${itineraryOpen ? "Trip itinerary" : "Route options"}</h2>
-        <p class="rs-sub">${escapeHtml(sorted[0].from.name)} → ${escapeHtml(sorted[0].to.name)}. ${itineraryOpen ? "" : sorted.length + (sorted.length === 1 ? " option. " : " options. ")}Times and fares are estimates. Walking distances are straight-line estimates.</p>
-        ${itineraryOpen
-          ? '<button type="button" class="trip-mini-btn" id="back-to-results">Back to route results</button>'
-          : '<button type="button" class="trip-mini-btn" id="edit-trip">Edit search</button>'}
-        ${itineraryOpen ? "" : `<p class="trip-results-count"><i class="ri-checkbox-circle-line" aria-hidden="true"></i>${sorted.length} route${sorted.length === 1 ? "" : "s"} found · Estimated fare &amp; time</p>`}
+      <div class="trip-results-heading">
+        <div class="trip-results-title"><h2 class="rs-title" id="results-heading">Route options</h2>
+          <span class="trip-results-total">${sorted.length} found</span></div>
+        <p class="rs-sub">${escapeHtml(endpointLabel(lastQuery?.from || sorted[0].from))} → ${escapeHtml(endpointLabel(lastQuery?.to || sorted[0].to))} · Estimated fare &amp; time</p>
       </div>
-      ${itineraryOpen ? "" : `<div class="trip-sort-group" role="radiogroup" aria-label="Sort route results"><span class="trip-sort-label">Sort by</span>${sortControls}</div>`}
+      <div class="trip-sort-group" role="radiogroup" aria-label="Sort route results">${sortControls}</div>
     </div>
     <div class="rs-list">${cards}</div>
     <p class="rs-foot">Wrong info? <a href="report.html">Report Issue</a></p>`;
+  if (selectedOnMap?.id === activeRouteId) paintStreetGuide();
+  syncGuideButtons();
+  resultsEl.querySelector("[data-start-live]")?.addEventListener("click", () => {
+    navigation.startLive();
+    document.querySelector("#trip-turn-banner").scrollIntoView({ block: "nearest" });
+  });
 
-  resultsEl.querySelectorAll("[data-route-id]").forEach((button, index) => {
+  const focusGuideToggle = routeId => {
+    const toggle = [...resultsEl.querySelectorAll("[data-view-itinerary]")]
+      .find(item => item.dataset.viewItinerary === routeId);
+    toggle?.focus({ preventScroll: true });
+  };
+  resultsEl.querySelectorAll("[data-route-id]").forEach(button => {
     button.addEventListener("click", () => {
       activeRouteId = button.dataset.routeId;
       renderResults(suggestions);
-      drawRoutePlan(routePlans.find(route => route.id === activeRouteId));
-      resultsEl.querySelectorAll("[data-route-id]")[index]?.focus();
+      displayRoute(routePlans.find(route => route.id === activeRouteId));
+      focusGuideToggle(activeRouteId);
     });
   });
 
@@ -453,7 +607,7 @@ function renderResults(suggestions = []) {
       activeRouteId = null;
       renderResults(suggestions);
       const route = routePlans.find(item => item.id === activeRouteId);
-      if (route) drawRoutePlan(route);
+      if (route) displayRoute(route);
       resultsEl.querySelector(`[data-sort-key="${button.dataset.sortKey}"]`)?.focus();
     });
     button.addEventListener("keydown", event => {
@@ -469,19 +623,11 @@ function renderResults(suggestions = []) {
   resultsEl.querySelectorAll("[data-view-itinerary]").forEach(button => {
     button.addEventListener("click", () => {
       activeRouteId = button.dataset.viewItinerary;
-      itineraryOpen = true;
+      itineraryOpen = button.getAttribute("aria-expanded") !== "true";
       renderResults(suggestions);
-      drawRoutePlan(routePlans.find(route => route.id === activeRouteId));
-      resultsEl.focus();
+      displayRoute(routePlans.find(route => route.id === activeRouteId));
+      focusGuideToggle(activeRouteId);
     });
-  });
-  resultsEl.querySelector("#back-to-results")?.addEventListener("click", () => {
-    itineraryOpen = false;
-    renderResults(suggestions);
-    resultsEl.focus();
-  });
-  resultsEl.querySelector("#edit-trip")?.addEventListener("click", () => {
-    document.querySelector("#start-picker input")?.focus();
   });
   resultsEl.querySelectorAll("[data-map-leg]").forEach(button => {
     button.addEventListener("click", () => focusLeg(Number(button.dataset.mapLeg), false));
@@ -505,7 +651,7 @@ function renderResults(suggestions = []) {
         list.unshift(saved);
         localStorage.setItem(key, JSON.stringify(list.slice(0, 20)));
         setStatus(`Saved on this device: ${route.summary.mode_chain_text}`);
-        btn.innerHTML = '<i class="ri-heart-fill" aria-hidden="true"></i> Saved here';
+        btn.textContent = "Saved here";
       } catch (_) {
         setValidation("Could not save on this device. Try again.");
       }
@@ -516,10 +662,46 @@ function renderResults(suggestions = []) {
 function clearResults() {
   pendingSearch?.abort();
   itineraryOpen = false;
-  drawRoutePlan(null);
+  displayRoute(null);
+  comparedRoutes = null;
+  streetEstimates.clear();
+  searchSuggestions = [];
+  updateModeTimes();
   routePlans = [];
   activeRouteId = null;
   if (resultsEl) resultsEl.innerHTML = "";
+}
+
+function updateModeTimes() {
+  document.querySelector("#trip-mode-estimate-note").hidden = !comparedRoutes;
+  document.querySelectorAll("[data-modes]").forEach(button => {
+    const list = comparedRoutes?.[button.dataset.modes];
+    const best = list?.reduce((fastest, route) =>
+      !fastest || route.summary.duration_min < fastest.summary.duration_min ? route : fastest, null);
+    const street = best && streetEstimates.get(best.id);
+    let time = button.querySelector(".trip-mode-time");
+    if (!time) {
+      time = document.createElement("span");
+      time.className = "trip-mode-time";
+      button.append(time);
+    }
+    const distance = document.createElement("span");
+    distance.className = "trip-mode-km";
+    distance.textContent = best ? TripNavigation.formatDistance(street?.meters ?? best.summary.distance_m) : "";
+    time.replaceChildren(best ? TripNavigation.formatTime(street?.minutes ?? best.summary.duration_min)
+      : (list ? "No trip found" : ""), distance);
+    time.hidden = !list;
+  });
+}
+
+function showModeResults() {
+  activeRouteId = null;
+  itineraryOpen = true;
+  routePlans = comparedRoutes[activeMode] || [];
+  renderResults(searchSuggestions);
+  const route = routePlans.find(item => item.id === activeRouteId) || null;
+  displayRoute(route);
+  if (!route) setStatus("No route found for this mode. Try All or choose another place.");
 }
 
 function validate() {
@@ -570,7 +752,7 @@ async function showRoute() {
     to: dest,
     max_transfers: Number(maxTransfersEl?.value || 3),
     max_walk_m: Number(maxWalkEl?.value || 1800),
-    preferred_modes: activeModes,
+    compare_modes: true,
   };
   lastQuery = body;
 
@@ -592,22 +774,23 @@ async function showRoute() {
       return;
     }
 
-    routePlans = data.routes || [];
-    renderResults(data.suggestions || []);
-    const active = routePlans.find((r) => r.id === activeRouteId);
-    if (active) drawRoutePlan(active);
-    else setStatus("No validated route found. Try another location.");
+    comparedRoutes = { all: data.routes || [], ...data.mode_routes };
+    searchSuggestions = data.suggestions || [];
+    updateModeTimes();
+    showModeResults();
   } catch (_) {
     if (search.signal.aborted) return;
     const message = "Could not load routes. Check your connection and try again. Your places are still here.";
     setValidation(message);
     renderNetworkError(message);
   } finally {
-    if (pendingSearch === search) pendingSearch = null;
-    findBtn.disabled = false;
-    findBtn.removeAttribute("aria-busy");
-    findBtn.classList.remove("is-loading");
-    findBtn.innerHTML = '<i class="ri-search-line" aria-hidden="true"></i> Find Route <i class="ri-arrow-right-line" aria-hidden="true"></i>';
+    if (pendingSearch === search) {
+      pendingSearch = null;
+      findBtn.disabled = false;
+      findBtn.removeAttribute("aria-busy");
+      findBtn.classList.remove("is-loading");
+    findBtn.innerHTML = 'Find Route <span aria-hidden="true">→</span>';
+    }
   }
 }
 
@@ -645,7 +828,7 @@ async function useCurrentLocation(pickerId) {
       const place = await window.LocationSearch.reverseGeocode(lat, lng);
       if (pickerRequests.get(pickerId) !== lookup) return;
       if (!place) {
-        setValidation("Location access is unavailable. Enter your starting point manually.");
+        setValidation("Your GPS point did not match a listed place in the five coverage areas.");
         return;
       }
       const loc = { ...place, type: "current" };
@@ -700,7 +883,7 @@ async function confirmMapPick() {
   const loc = await window.LocationSearch.reverseGeocode(point.lat, point.lng);
   if (pickLatLng !== point || pickTarget !== target) return;
   if (!loc) {
-    mapPickLabel.textContent = "Could not match that point. Tap near a catalog stop or landmark.";
+    mapPickLabel.textContent = "Tap near a listed stop or landmark in one of the five coverage areas.";
     mapPickConfirm.disabled = false;
     return;
   }
@@ -743,12 +926,15 @@ mapPickToggle?.addEventListener("click", () => {
   }
   startMapPick(mapPickTargetSelect?.value || "start-picker");
 });
+mapPickTargetSelect?.addEventListener("change", () => {
+  if (pickTarget) startMapPick(mapPickTargetSelect.value);
+});
 sortSelect?.addEventListener("change", () => {
   if (!routePlans.length) return;
   activeRouteId = null;
   renderResults();
   const route = routePlans.find((r) => r.id === activeRouteId);
-  if (route) drawRoutePlan(route);
+  if (route) displayRoute(route);
 });
 
 document.querySelectorAll("[data-use-location]").forEach((btn) => {
@@ -761,14 +947,14 @@ if (mapPickToggle) {
 
 document.querySelectorAll("[data-modes]").forEach(button => {
   button.addEventListener("click", () => {
-    activeModes = button.dataset.modes ? button.dataset.modes.split(",") : [];
-    if (modeSelect) modeSelect.value = button.dataset.modes || "";
+    if (activeMode === button.dataset.modes) return;
+    activeMode = button.dataset.modes;
     document.querySelectorAll("[data-modes]").forEach(pill => {
       const selected = pill === button;
       pill.classList.toggle("is-selected", selected);
       pill.setAttribute("aria-pressed", String(selected));
     });
-    refreshSelection();
+    if (comparedRoutes) showModeResults();
   });
 });
 
@@ -801,10 +987,72 @@ document.addEventListener("location-cleared", event => {
   refreshSelection();
 });
 document.querySelectorAll("[data-location-input]").forEach(input => {
-  input.addEventListener("input", () => pickerRequests.delete(input.closest("[data-location-picker]").id));
+  input.addEventListener("input", () => {
+    presetRequest += 1;
+    pickerRequests.delete(input.closest("[data-location-picker]").id);
+  });
 });
-for (const field of [modeSelect, maxTransfersEl, maxWalkEl]) {
+document.querySelectorAll("[data-trip-preset]").forEach(button => {
+  button.addEventListener("click", async () => {
+    const request = ++presetRequest;
+    const names = [button.dataset.from, button.dataset.to];
+    const matches = await Promise.all(names.map(name => window.LocationSearch.searchLocations(name)));
+    if (request !== presetRequest) return;
+    const places = matches.map(({ results }, index) => results.find(place => place.name === names[index]));
+    if (places.some(place => !place)) {
+      setValidation("Could not load those places. Choose them in the search fields or try again.");
+      return;
+    }
+    window.LocationPickers["start-picker"].setValue(places[0]);
+    window.LocationPickers["dest-picker"].setValue(places[1]);
+    showRoute();
+  });
+});
+for (const field of [maxTransfersEl, maxWalkEl]) {
   field?.addEventListener("change", refreshSelection);
+}
+
+const tripLogin = document.querySelector(".landing-login");
+tripLogin?.addEventListener("click", () => {
+  const next = new URL(location.href);
+  try {
+    sessionStorage.setItem(tripDraftKey, JSON.stringify({
+      origin: window.LocationPickers["start-picker"]?.getSelected(),
+      destination: window.LocationPickers["dest-picker"]?.getSelected(),
+      mode: activeMode,
+      transfers: maxTransfersEl.value,
+      walk: maxWalkEl.value,
+      sort: sortSelect.value,
+      searched: Boolean(comparedRoutes),
+    }));
+    next.searchParams.set("resume", "1");
+  } catch (_) {
+    // Still return to Plan a trip when the browser blocks draft storage.
+  }
+  tripLogin.href = "/html/login.html?" + new URLSearchParams({next: next.pathname + next.search});
+});
+
+function resumeTrip(params) {
+  if (params.get("resume") !== "1") return false;
+  let draft;
+  try {
+    draft = JSON.parse(sessionStorage.getItem(tripDraftKey));
+    sessionStorage.removeItem(tripDraftKey);
+  } catch (_) {
+    return false;
+  }
+  if (!draft) return false;
+  if (draft.origin) window.LocationPickers["start-picker"]?.setValue(draft.origin);
+  if (draft.destination) window.LocationPickers["dest-picker"]?.setValue(draft.destination);
+  const mode = [...document.querySelectorAll("[data-modes]")].find(button => button.dataset.modes === draft.mode);
+  mode?.click();
+  for (const [element, value] of [[maxTransfersEl, draft.transfers], [maxWalkEl, draft.walk], [sortSelect, draft.sort]]) {
+    if ([...element.options].some(option => option.value === value)) element.value = value;
+  }
+  if (draft.searched && draft.origin && draft.destination) showRoute();
+  params.delete("resume");
+  history.replaceState(null, "", location.pathname + (params.size ? "?" + params : "") + location.hash);
+  return true;
 }
 
 window.addEventListener("load", () => {
@@ -816,6 +1064,7 @@ window.addEventListener("load", () => {
   }
 
   const params = new URLSearchParams(window.location.search);
+  if (resumeTrip(params)) return;
   const fromQ = params.get("from");
   const toQ = params.get("to");
   const searchOnOpen = params.get("search") === "1";

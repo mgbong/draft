@@ -13,109 +13,209 @@
   <link rel="stylesheet" href="../css/route-info.css" />
   <link rel="stylesheet" href="../css/biyahero-theme.css" />
   <link rel="stylesheet" href="../css/biyahero-design.css" />
+  <link rel="stylesheet" href="../css/index.css" />
+  <link rel="stylesheet" href="../api/leaflet/dist/leaflet.css" />
+  <link rel="stylesheet" href="../css/updates-page.css" />
 </head>
-<body class="sm-body">
+<body class="sm-body upd-page">
   <a class="sm-skip" href="#main">Skip to content</a>
 
-  <div class="sm-page" id="app-shell">
-    <header class="sm-header site-nav">
-      <a class="sm-logo" href="/" aria-label="Biyahero home">
+  <header class="site-header landing-header">
+    <div class="header-inner landing-nav">
+      <a class="brand" href="/" aria-label="Biyahero home">
         <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
         <span>Biyahero</span>
       </a>
-      <nav class="sm-pillnav site-nav-links" aria-label="Main menu">
-        <a href="dashboard.html" class="sm-pillnav__item">Home</a>
-        <a href="plan-trip.html" class="sm-pillnav__item">Plan a Trip</a>
-        <a href="routes.html" class="sm-pillnav__item">Routes</a>
-        <a href="fare-guide.html" class="sm-pillnav__item">Fares</a>
-        <a href="updates.html" class="sm-pillnav__item is-active" aria-current="page">Updates</a>
-        <a href="report.html" class="sm-pillnav__item">Report issue</a>
-        <template data-account-nav>
-          <a href="commuter-profile.html" class="sm-pillnav__item">Profile</a>
-        </template>
+
+      <nav class="site-nav-links landing-nav-links" aria-label="Main navigation">
+        <a href="/">Home</a>
+        <a href="plan-trip.html">Plan a trip</a>
+        <a href="fare-guide.html">Fares</a>
+        <a href="updates.html" aria-current="page">Updates</a>
+        <a href="report.html">Report an issue</a>
       </nav>
-      <div class="sm-header__right site-nav-actions">
-        <div class="sm-user user-chip" title="Your account" hidden>
-          <div class="sm-user__avatar user-avatar" aria-hidden="true">??</div>
-          <span class="sm-user__name user-name">Loading…</span>
-        </div>
-        <button type="button" class="sm-iconbtn btn-logout" aria-label="Log in">
-          <i class="ri-login-box-line" aria-hidden="true"></i><span data-session-action>Log in</span>
-        </button>
-        <a class="site-nav-action" href="plan-trip.html">Plan a Trip</a>
+
+      <div class="landing-nav-actions">
+        <a class="landing-login btn-logout" href="login.html" aria-label="Log in"><span data-session-action>Log in</span></a>
+        <a class="site-nav-action landing-plan" href="plan-trip.html">Plan a Trip</a>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <main class="sm-main" id="main" tabindex="-1">
-      <section class="sm-page-hero" aria-labelledby="page-hero-title">
+  <div class="sm-page" id="app-shell">
+    <main class="sm-main updates-content" id="main" tabindex="-1">
+      <div class="sample-notice" role="note">
+        <span class="sample-dot" aria-hidden="true"></span>
+        <span>Public route updates · Feed refreshes automatically</span>
+      </div>
 
-        <div class="sm-page-hero__copy">
-
-          <h1 class="sm-page-hero__title" id="page-hero-title">Updates</h1>
-          <p class="sm-page-hero__sub">Verified route changes are separate from general traffic notes. Each post shows its source.</p>
-          <div class="sm-page-hero__actions">
-            <a class="sm-btn sm-btn--orange" href="report.html">Send realtime report <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
-            <a class="sm-btn sm-btn--glass" href="plan-trip.html">Plan a Trip <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
-          </div>
+      <div class="page-header">
+        <div class="page-title-block">
+          <h1>Route &amp; Traffic Updates</h1>
+          <p>Verified route changes are separated from general traffic advisories. Each update lists its authorized source and timestamp.</p>
         </div>
+        <div class="header-cta-group">
+          <a href="report.html" class="btn-secondary-pill">
+            <i class="ri-flag-line" aria-hidden="true"></i>
+            <span>Report an issue</span>
+          </a>
+          <a href="plan-trip.html" class="btn-primary-pill">
+            <span>Plan a Trip</span>
+            <i class="ri-arrow-right-line" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+
+      <section class="frosted-card disruption-hero-card" aria-labelledby="hero-disruption-title">
+        <div class="disruption-top">
+          <div class="disruption-copy">
+            <div class="disruption-alert-pill" id="hero-disruption-status">
+              <i class="ri-information-line" aria-hidden="true"></i>
+              <span>Current public updates</span>
+            </div>
+            <h2 id="hero-disruption-title">Checking current updates…</h2>
+            <p id="hero-disruption-desc" role="status" aria-live="polite">Loading notices from the public update feed.</p>
+          </div>
+          <div class="disruption-switcher" id="disruption-switcher" role="radiogroup" aria-label="Choose a current update"></div>
+        </div>
+        <div id="hero-comparison-container" class="alt-comparison-grid tabular"></div>
       </section>
 
-      <div class="page-body ri-body">
-        <aside class="upd-meta" id="updates-meta" aria-label="Data freshness">
-          <div class="upd-meta__row">
-            <span class="ri-badge ri-badge--ok"><i class="ri-shield-check-line" aria-hidden="true"></i> Verified route change</span>
-            <span class="ri-badge ri-badge--warn"><i class="ri-traffic-light-line" aria-hidden="true"></i> Traffic advisory</span>
+      <section class="frosted-card filter-bar" aria-label="Filter route and traffic updates">
+        <div class="filter-top-row">
+          <div class="search-input-wrap">
+            <i class="ri-search-line" aria-hidden="true"></i>
+            <input type="search" id="search-input" placeholder="Search by route code, stop, or corridor…" aria-label="Search route and traffic updates" />
+            <button type="button" id="btn-clear-search" class="btn-clear-search" aria-label="Clear search" hidden><i class="ri-close-line" aria-hidden="true"></i></button>
           </div>
-          <p id="upd-refresh-label" class="ri-muted">Loading refresh info…</p>
-          <p id="upd-last-data" class="ri-muted"></p>
-        </aside>
-
-        <div class="ri-toolbar" aria-label="Filters">
-          <select id="filter-view" aria-label="What to show">
-            <option value="all" selected>All updates</option>
-            <option value="route_changes">Verified route changes only</option>
-            <option value="traffic">Traffic advisories only</option>
-          </select>
-          <select id="filter-severity" aria-label="Severity">
-            <option value="">All severity</option>
-            <option value="info">Info</option>
-            <option value="warning">Warning</option>
+          <select id="severity-select" class="severity-select" aria-label="Filter by severity">
+            <option value="all">All severity levels</option>
             <option value="critical">Critical</option>
+            <option value="warning">Warning</option>
+            <option value="info">Info</option>
           </select>
-          <label><input type="checkbox" id="filter-history" /> Show expired advisories</label>
+          <div class="refresh-group">
+            <button type="button" id="btn-refresh" class="btn-refresh">
+              <i class="ri-refresh-line" aria-hidden="true"></i>
+              <span>Refresh</span>
+            </button>
+          </div>
         </div>
 
-        <section class="upd-section" id="section-route-changes" aria-labelledby="route-changes-heading">
-          <div class="upd-section__head">
-            <h2 class="section-title" id="route-changes-heading">
-              <i class="ri-shield-check-line" aria-hidden="true"></i>
-              Verified route changes
-            </h2>
-            <p class="ri-muted">Staff-approved path, stop, or terminal changes. These can change Plan Trip results.</p>
+        <div class="filter-bottom-row">
+          <div class="category-tabs" role="radiogroup" aria-label="Filter by update type">
+            <button type="button" class="cat-tab" role="radio" aria-checked="true" data-cat="all">All updates</button>
+            <button type="button" class="cat-tab" role="radio" aria-checked="false" data-cat="verified">Verified route changes</button>
+            <button type="button" class="cat-tab" role="radio" aria-checked="false" data-cat="traffic">Traffic &amp; service advisories</button>
           </div>
-          <div id="route-changes-list" aria-live="polite"></div>
-        </section>
-
-        <section class="upd-section" id="section-traffic" aria-labelledby="traffic-heading">
-          <div class="upd-section__head">
-            <h2 class="section-title" id="traffic-heading">
-              <i class="ri-traffic-light-line" aria-hidden="true"></i>
-              Traffic &amp; service advisories
-            </h2>
-            <p class="ri-muted">General road delays, weather, events, or service heads-up. Not a full rewrite of a line.</p>
+          <div class="meta-controls">
+            <label class="checkbox-label">
+              <input type="checkbox" id="show-expired" />
+              <span>Show expired advisories</span>
+            </label>
+            <span id="last-checked-text" class="tabular" role="status" aria-live="polite">Checking feed…</span>
           </div>
-          <div class="count-badge" id="count-badge"><i class="ri-notification-line"></i> Loading…</div>
-          <div id="updates-list" aria-live="polite"></div>
-        </section>
+        </div>
+        <p id="refresh-detail" class="refresh-detail" role="status"></p>
+      </section>
 
-        <details class="upd-sources ri-card">
-          <summary>Data sources &amp; how often we refresh</summary>
-          <div id="upd-sources-body" class="ri-muted">Loading…</div>
-        </details>
-      </div>
+      <section class="feed-section" id="verified-section" aria-labelledby="verified-heading">
+        <div class="section-title-row">
+          <div class="section-title-left">
+            <span class="section-icon verified" aria-hidden="true"><i class="ri-shield-check-line"></i></span>
+            <div>
+              <h2 id="verified-heading">Verified route changes</h2>
+              <p class="section-desc">Staff-approved path, stop, or terminal changes that affect Plan a Trip results.</p>
+            </div>
+          </div>
+          <span id="verified-count" class="count-pill tabular">Loading…</span>
+        </div>
+        <div id="verified-list" class="cards-stack" aria-live="polite"></div>
+      </section>
+
+      <section class="feed-section" id="traffic-section" aria-labelledby="traffic-heading">
+        <div class="section-title-row">
+          <div class="section-title-left">
+            <span class="section-icon traffic" aria-hidden="true"><i class="ri-traffic-light-line"></i></span>
+            <div>
+              <h2 id="traffic-heading">Traffic &amp; service advisories</h2>
+              <p class="section-desc">Authorized road delays, lane closures, and dispatch headway notices.</p>
+            </div>
+          </div>
+          <span id="traffic-count" class="count-pill tabular">Loading…</span>
+        </div>
+        <div id="traffic-list" class="cards-stack" aria-live="polite"></div>
+      </section>
+
+      <section class="frosted-card transparency-card" aria-label="Verification workflow and data sources">
+        <div class="transparency-col">
+          <h3>
+            <i class="ri-check-line" aria-hidden="true"></i>
+            <span>Report Verification Pipeline</span>
+          </h3>
+          <p>Passenger reports do not change published routes by themselves. Each change is reviewed before publication.</p>
+          <div class="pipeline-steps" role="list">
+            <span class="pipe-node" role="listitem">Passenger Report</span>
+            <i class="pipe-arrow ri-arrow-right-line" aria-hidden="true"></i>
+            <span class="pipe-node" role="listitem">Staff Review</span>
+            <i class="pipe-arrow ri-arrow-right-line" aria-hidden="true"></i>
+            <span class="pipe-node" role="listitem">Verification</span>
+            <i class="pipe-arrow ri-arrow-right-line" aria-hidden="true"></i>
+            <span class="pipe-node final" role="listitem">Published Update</span>
+          </div>
+        </div>
+        <div class="transparency-col">
+          <h3>
+            <i class="ri-database-2-line" aria-hidden="true"></i>
+            <span>Authorized Update Sources</span>
+          </h3>
+          <ul id="source-list" class="source-list" aria-live="polite"></ul>
+        </div>
+      </section>
     </main>
   </div>
+
+  <div id="alt-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="badge verified modal-kicker" id="modal-kicker">Update preview</span>
+          <h2 id="modal-title">Update details</h2>
+        </div>
+        <button type="button" class="btn-close-modal" id="btn-close-modal" aria-label="Close update preview"><i class="ri-close-line" aria-hidden="true"></i></button>
+      </div>
+      <div id="modal-summary" class="modal-summary-strip tabular"></div>
+      <div class="modal-body-grid">
+        <div class="modal-itinerary-col">
+          <h3 class="modal-section-label">Route details</h3>
+          <ol id="modal-steps" class="modal-steps"></ol>
+        </div>
+        <div class="modal-map-col">
+          <div class="modal-map-viewport">
+            <div id="alt-gis-map" aria-label="Published route map preview"></div>
+            <p id="modal-map-fallback" class="modal-map-fallback" role="status">A verified map path is not available for this notice yet. Plan Trip can still help you check current routes.</p>
+            <div id="modal-map-legend" class="modal-map-legend" aria-hidden="true" hidden>
+              <div class="legend-row"><span class="legend-route"></span><span>Published route</span></div>
+            </div>
+            <button type="button" class="btn-fit-modal-map" id="btn-fit-modal-map" hidden>Fit route to map</button>
+          </div>
+          <div class="deep-link-bar">
+            <span>Plan a trip:</span>
+            <a id="modal-open-planner-link" href="plan-trip.html">Open the route planner</a>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary-pill" id="btn-close-modal-footer">Close</button>
+        <a id="modal-planner-cta" href="plan-trip.html" class="btn-primary-pill">
+          <span>Open Full Planner Page</span>
+          <i class="ri-arrow-right-line" aria-hidden="true"></i>
+        </a>
+      </div>
+    </div>
+  </div>
   <script src="../js/user-soft.js"></script>
+  <script src="../api/leaflet/dist/leaflet.js"></script>
   <script src="../js/advisories.js"></script>
 </body>
 </html>

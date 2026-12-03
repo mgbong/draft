@@ -238,6 +238,26 @@ body.lg-body .site-nav-actions > a {
   text-decoration: none;
 }
 
+.landing-nav-actions > .landing-login::after,
+.site-nav-actions > .btn-logout::after {
+  margin-left: 6px;
+  content: "→";
+}
+
+.landing-nav-actions > .landing-plan[href$="plan-trip.html"],
+.site-nav-actions > .site-nav-action[href$="plan-trip.html"] {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+body.sm-body .site-nav-actions > .site-nav-action[href$="plan-trip.html"]:hover {
+  color: #fff;
+}
+
 body.sm-body .site-nav-actions > a:hover,
 body.auth-body .site-nav-actions > a:hover,
 body.lg-body .site-nav-actions > a:hover {

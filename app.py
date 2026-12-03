@@ -401,6 +401,7 @@ def profile_update():
 @app.route("/api/locations", methods=["GET"])
 def locations():
     from services.catalog import locations_for_search
+    from services.trip_coverage import TRIP_CITIES, covered_places
 
     q     = (request.args.get("q") or "").strip().lower()
     try:
@@ -410,15 +411,21 @@ def locations():
 
     try:
         db = get_db()
-        catalog = locations_for_search(db)
-        db.close()
-    except Exception:
+        try:
+            catalog = locations_for_search(db)
+        finally:
+            db.close()
+    except sqlite3.Error:
         catalog = LOCATIONS
 
-    pool = catalog or LOCATIONS
+    pool = covered_places(catalog)
 
     if not q:
-        results = pool[:limit]
+        featured = {name: i for i, name in enumerate(("Carbon Market", "Capitol Site", "Colon Street", "SM City Cebu"))}
+        pool.sort(key=lambda place: featured.get(place["name"], len(featured)))
+        groups = [[place for place in pool if place["city"] == city] for city in TRIP_CITIES]
+        # Show choices from each area even when the menu has a small limit.
+        results = [group[i] for i in range(limit) for group in groups if i < len(group)][:limit]
     else:
         results = [
             loc for loc in pool
@@ -465,11 +472,16 @@ def geocode_reverse():
         return jsonify({"ok": False, "error": "Bad coordinates."}), 400
 
     from services.catalog import locations_for_search
+    from services.trip_coverage import city_at, covered_places
 
     try:
+        city = city_at(lat, lng)
+        if not city:
+            return jsonify({"ok": True, "covered": False, "place": None})
         db = get_db()
         try:
-            nearest, distance = _nearest_location(lat, lng, locations_for_search(db))
+            candidates = [place for place in covered_places(locations_for_search(db)) if place["city"] == city]
+            nearest, distance = _nearest_location(lat, lng, candidates)
         finally:
             db.close()
     except sqlite3.Error:
@@ -552,30 +564,36 @@ def routes_search():
         return jsonify({"ok": False, "error": "Pick a supported vehicle type."}), 400
 
     from services.catalog import lines_for_planner, locations_for_search
+    from services.trip_coverage import city_at, covered_places
     try:
         db = get_db()
         try:
             lines_for_plan = lines_for_planner(db, verified_fares_only=True)
-            locs = locations_for_search(db)
+            locs = covered_places(locations_for_search(db))
         finally:
             db.close()
     except sqlite3.Error:
         return jsonify({"ok": False, "error": "Route data is unavailable. Try again shortly."}), 503
 
     for lat, lng in ((flat, flng), (tlat, tlng)):
-        if not any(_haversine_km(lat, lng, loc["lat"], loc["lng"]) <= 1.2 for loc in locs):
-            return jsonify({"ok": False, "error": "Pick places near a stop or landmark in the trip catalog."}), 400
+        city = city_at(lat, lng)
+        if not city or not any(loc["city"] == city and _haversine_km(lat, lng, loc["lat"], loc["lng"]) <= 1.2 for loc in locs):
+            return jsonify({"ok": False, "error": "Pick a place near a listed stop in Cebu City, Mandaue, Lapu-Lapu, Talisay, or Minglanilla."}), 400
 
-    result = plan_routes(
-        {"name": str(frm.get("name") or "Start")[:160], "lat": flat, "lng": flng},
-        {"name": str(to.get("name") or "Destination")[:160], "lat": tlat, "lng": tlng},
-        locs or LOCATIONS,
-        lines_for_plan,
-        max_transfers=max_transfers,
-        max_walk_m=max_walk_m,
-        passenger=passenger,
-        preferred_modes=preferred_modes,
-    )
+    origin = {"name": str(frm.get("name") or "Start")[:160], "lat": flat, "lng": flng}
+    destination = {"name": str(to.get("name") or "Destination")[:160], "lat": tlat, "lng": tlng}
+
+    def plan(lines, modes):
+        return plan_routes(origin, destination, locs, lines, max_transfers=max_transfers,
+                           max_walk_m=max_walk_m, passenger=passenger, preferred_modes=modes)
+
+    result = plan(lines_for_plan, preferred_modes)
+    mode_routes = {}
+    if body.get("compare_modes") is True:
+        from services.catalog import comparison_mode
+        for mode in ("jeepney", "modern_jeepney", "mybus"):
+            lines = [line for line in lines_for_plan if comparison_mode(line) == mode]
+            mode_routes[mode] = plan(lines, ["jeepney", "modern_jeepney", "bus"])["routes"]
 
     # Back-compat: also expose `options` summary cards for older clients
     options = []
@@ -602,6 +620,7 @@ def routes_search():
         "ok": True,
         "disclaimer": "Times and fares are estimates — not live arrivals.",
         "routes": result.get("routes", []),
+        **({"mode_routes": mode_routes} if mode_routes else {}),
         "options": options,
         "count": result.get("count", 0),
         "suggestions": result.get("suggestions", []),
@@ -622,6 +641,23 @@ def _init_route_info_db():
     marker = os.path.join(BASE_DIR, "database", ".catalog_v2")
     force = not os.path.exists(marker)
     ri.seed_from_catalog(conn, TRANSIT_LINES, LOCATIONS, force=force)
+    if not conn.execute("SELECT 1 FROM ri_catalog_migrations WHERE name='five_lgu_trip'").fetchone():
+        ri.seed_from_catalog(conn, TRANSIT_LINES, LOCATIONS, add_missing=True)
+        corrections = {
+            "Bulacao": (10.262, 123.864),
+            "Cebu South Bus Terminal": (10.2851, 123.882),
+            "SM City Seaside": (10.276, 123.886),
+            "Tabunok": (10.242, 123.847),
+        }
+        for place in LOCATIONS:
+            if place["name"] in corrections:
+                conn.execute(
+                    "UPDATE ri_stops SET lat=?, lng=?, city=?, barangay=? WHERE name=? AND lat=? AND lng=?",
+                    (place["lat"], place["lng"], place["city"], place["barangay"],
+                     place["name"], *corrections[place["name"]]),
+                )
+        conn.execute("INSERT OR IGNORE INTO ri_catalog_migrations(name) VALUES ('five_lgu_trip')")
+        conn.commit()
     if force:
         with open(marker, "w", encoding="utf-8") as marker_file:
             marker_file.write("ok\n")
@@ -639,12 +675,20 @@ def api_fares_estimate():
     """Live fare estimate using Route Planning + Fare Estimation (no sample matrix)."""
     from routing.planner import plan_routes
     from services.catalog import lines_for_planner, locations_for_search
-    from routing.estimation import estimation_meta
+    from routing.estimation import estimate_leg_fare, estimation_meta, summarize_journey_fare
 
     body = request.get_json(silent=True) or {}
     frm = body.get("from") or {}
     to = body.get("to") or {}
     passenger = (body.get("passenger") or "regular").lower()
+    preferred_modes = body.get("preferred_modes")
+    allowed_modes = {"jeepney", "modern_jeepney", "bus"}
+    if preferred_modes is not None and (
+        not isinstance(preferred_modes, list)
+        or not preferred_modes
+        or any(not isinstance(mode, str) or mode not in allowed_modes for mode in preferred_modes)
+    ):
+        return jsonify({"ok": False, "error": "Choose a valid vehicle mode."}), 400
     try:
         flat, flng = float(frm["lat"]), float(frm["lng"])
         tlat, tlng = float(to["lat"]), float(to["lng"])
@@ -666,6 +710,7 @@ def api_fares_estimate():
         max_transfers=int(body.get("max_transfers", 3)),
         max_walk_m=int(body.get("max_walk_m", 1800)),
         passenger=passenger,
+        preferred_modes=preferred_modes,
     )
     routes = result.get("routes") or []
     if not routes:
@@ -677,6 +722,24 @@ def api_fares_estimate():
         })
 
     best = routes[0]
+    discounted_fares = {}
+    for passenger_type in ("student", "senior", "pwd"):
+        leg_fares = []
+        for leg in best.get("legs", []):
+            mode = leg.get("mode") or "walk"
+            fare = estimate_leg_fare(
+                mode=mode,
+                distance_km=float(leg.get("distance_m") or 0) / 1000,
+                line_code=leg.get("line_code"),
+                board_stop=(leg.get("boarding") or {}).get("name"),
+                alight_stop=(leg.get("dropoff") or {}).get("name"),
+                passenger=passenger_type,
+                air_conditioned=(mode == "modern_jeepney"),
+            )
+            leg_fares.append({**fare, "mode": mode})
+        discounted_fares[passenger_type] = summarize_journey_fare(leg_fares)
+
+    route_legs = best.get("legs", [])
     return jsonify({
         "ok": True,
         "found": True,
@@ -690,15 +753,21 @@ def api_fares_estimate():
             "duration_min": best["summary"]["duration_min"],
             "time_breakdown": best["summary"].get("time_breakdown"),
             "transfers": best["summary"]["transfers"],
+            "distance_meters": sum(leg.get("distance_m", 0) for leg in route_legs),
+            "discounted_fares": discounted_fares,
             "legs": [
                 {
                     "type": leg.get("type"),
                     "mode": leg.get("mode"),
                     "line_code": leg.get("line_code"),
+                    "line_name": leg.get("line_name"),
+                    "from_name": (leg.get("from") or leg.get("boarding") or {}).get("name"),
+                    "to_name": (leg.get("to") or leg.get("dropoff") or {}).get("name"),
+                    "distance_m": leg.get("distance_m", 0),
                     "fare": leg.get("fare"),
                     "duration_min": leg.get("duration_min"),
                 }
-                for leg in best.get("legs", [])
+                for leg in route_legs
             ],
             "is_recommended": best.get("is_recommended"),
         },
@@ -1232,12 +1301,10 @@ def api_reports_create():
         body["confirm_similar"] = True
     item, err = ur.create_report(conn, user, body)
     if err == "similar":
-        similar = ur.find_similar(conn, body.get("category"), body.get("route_code"), body.get("description", ""))
         conn.close()
         return jsonify({
             "ok": False,
-            "error": "Similar reports exist. Check them, then confirm to send anyway.",
-            "similar": similar,
+            "error": "Staff already have a similar report. Confirm if yours adds something new.",
             "needs_confirm": True,
         }), 409
     if err:

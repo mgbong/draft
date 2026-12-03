@@ -9,109 +9,182 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css" />
   <link rel="stylesheet" href="../css/shared.css" />
   <link rel="stylesheet" href="../css/commuter.css" />
-  <link rel="stylesheet" href="../css/fare-guide.css" />
   <link rel="stylesheet" href="../css/route-search.css" />
   <link rel="stylesheet" href="../css/route-info.css" />
   <link rel="stylesheet" href="../css/sm-shell.css" />
   <link rel="stylesheet" href="../css/biyahero-theme.css" />
   <link rel="stylesheet" href="../css/biyahero-design.css" />
+  <link rel="stylesheet" href="../css/index.css" />
+  <link rel="stylesheet" href="../css/fare-guide.css" />
 </head>
 <body class="sm-body">
   <a class="sm-skip" href="#main">Skip to content</a>
 
-  <div class="sm-page" id="app-shell">
-    <header class="sm-header site-nav">
-      <a class="sm-logo" href="/" aria-label="Biyahero home">
+  <header class="site-header landing-header">
+    <div class="header-inner landing-nav">
+      <a class="brand" href="/" aria-label="Biyahero home">
         <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
         <span>Biyahero</span>
       </a>
-      <nav class="sm-pillnav site-nav-links" aria-label="Main menu">
-        <a href="dashboard.html" class="sm-pillnav__item">Home</a>
-        <a href="plan-trip.html" class="sm-pillnav__item">Plan a Trip</a>
-        <a href="routes.html" class="sm-pillnav__item">Routes</a>
-        <a href="fare-guide.html" class="sm-pillnav__item is-active" aria-current="page">Fares</a>
-        <a href="updates.html" class="sm-pillnav__item">Updates</a>
-        <a href="report.html" class="sm-pillnav__item">Report issue</a>
-        <template data-account-nav>
-          <a href="commuter-profile.html" class="sm-pillnav__item">Profile</a>
-        </template>
+
+      <nav class="site-nav-links landing-nav-links" aria-label="Main navigation">
+        <a href="/">Home</a>
+        <a href="plan-trip.html">Plan a trip</a>
+        <a href="fare-guide.html" aria-current="page">Fares</a>
+        <a href="updates.html">Updates</a>
+        <a href="report.html">Report an issue</a>
       </nav>
-      <div class="sm-header__right site-nav-actions">
-        <div class="sm-user user-chip" title="Your account" hidden>
-          <div class="sm-user__avatar user-avatar" aria-hidden="true">??</div>
-          <span class="sm-user__name user-name">Loading…</span>
-        </div>
-        <button type="button" class="sm-iconbtn btn-logout" aria-label="Log in">
-          <i class="ri-login-box-line" aria-hidden="true"></i><span data-session-action>Log in</span>
-        </button>
-        <a class="site-nav-action" href="plan-trip.html">Plan a Trip</a>
+
+      <div class="landing-nav-actions">
+        <a class="landing-login btn-logout" href="login.html" aria-label="Log in"><span data-session-action>Log in</span></a>
+        <a class="site-nav-action landing-plan" href="plan-trip.html">Plan a Trip</a>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <main class="sm-main" id="main" tabindex="-1">
-      <section class="sm-page-hero" aria-labelledby="page-hero-title">
+  <main class="sm-main fare-main" id="main" tabindex="-1">
+    <div class="fare-page">
+      <header class="fare-page__intro">
+        <h1 id="page-hero-title">Fares</h1>
+        <p>Estimate your jeepney or modern bus fare across Metro Cebu without signing in.</p>
+      </header>
 
-        <div class="sm-page-hero__copy">
-
-          <h1 class="sm-page-hero__title" id="page-hero-title">Fares</h1>
-          <p class="sm-page-hero__sub">Live estimates from real route plans. No account needed.</p>
-        </div>
-      </section>
-
-      <div class="page-body fare-page">
-        <div class="fare-layout">
-          <section class="fare-card fare-estimator" aria-labelledby="fare-estimator-heading">
-            <h2 id="fare-estimator-heading">Estimate a fare</h2>
-            <form id="fare-form">
-              <div class="trip-picker-wrap">
-                <label for="fare-from-input">From</label>
-                <div class="trip-picker-inner" data-location-picker id="fare-from-picker">
-                  <i class="ri-map-pin-2-line trip-picker-icon" aria-hidden="true"></i>
-                  <input type="text" id="fare-from-input" data-location-input placeholder="Search a place…" autocomplete="off" required />
-                  <input type="hidden" data-location-value />
+      <div class="fare-layout">
+        <section class="fare-card fare-estimator" aria-labelledby="fare-estimator-heading">
+          <h2 id="fare-estimator-heading">Estimate a fare</h2>
+          <form id="fare-form" novalidate>
+            <div class="fare-endpoint-layout">
+              <div class="fare-endpoint-fields">
+                <div class="trip-picker-wrap">
+                  <label for="fare-from-input">From</label>
+                  <div class="trip-picker-inner" data-location-picker id="fare-from-picker">
+                    <i class="ri-map-pin-2-line trip-picker-icon" aria-hidden="true"></i>
+                    <input type="text" id="fare-from-input" data-location-input placeholder="Search a place…" autocomplete="off" required />
+                    <input type="hidden" data-location-value />
+                  </div>
+                  <p class="loc-field-error" data-location-error hidden></p>
                 </div>
-                <p class="loc-field-error" data-location-error hidden></p>
-              </div>
-              <div class="trip-picker-wrap" style="margin-top:12px;">
-                <label for="fare-to-input">To</label>
-                <div class="trip-picker-inner" data-location-picker id="fare-to-picker">
-                  <i class="ri-flag-line trip-picker-icon" aria-hidden="true"></i>
-                  <input type="text" id="fare-to-input" data-location-input placeholder="Search a place…" autocomplete="off" required />
-                  <input type="hidden" data-location-value />
+                <div class="trip-picker-wrap">
+                  <label for="fare-to-input">To</label>
+                  <div class="trip-picker-inner" data-location-picker id="fare-to-picker">
+                    <i class="ri-map-pin-line trip-picker-icon" aria-hidden="true"></i>
+                    <input type="text" id="fare-to-input" data-location-input placeholder="Search a place…" autocomplete="off" required />
+                    <input type="hidden" data-location-value />
+                  </div>
+                  <p class="loc-field-error" data-location-error hidden></p>
                 </div>
-                <p class="loc-field-error" data-location-error hidden></p>
               </div>
-              <div class="fare-field" style="margin-top:12px;">
-                <label for="passenger-type">Passenger type</label>
-                <select id="passenger-type">
-                  <option value="regular" selected>Regular</option>
-                  <option value="student">Student</option>
-                  <option value="senior">Senior citizen</option>
-                  <option value="pwd">PWD</option>
-                </select>
+              <button class="fare-swap" id="fare-swap" type="button" aria-label="Swap From and To" title="Swap From and To">
+                <i class="ri-arrow-up-down-line" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <fieldset class="fare-mode-field">
+              <legend>Vehicle mode</legend>
+              <div class="fare-mode-options">
+                <button type="button" class="fare-mode-option" data-fare-mode="traditional" aria-pressed="false">Traditional Jeep</button>
+                <button type="button" class="fare-mode-option is-selected" data-fare-mode="modern" aria-pressed="true">Modern Jeep / Bus</button>
               </div>
-              <p class="fare-form-error" id="fare-error" role="alert" aria-live="polite"></p>
-              <button class="btn btn-primary fare-calculate" type="submit" id="fare-submit">Calculate Fare</button>
-            </form>
+            </fieldset>
+
+            <p class="fare-form-error" id="fare-error" role="alert" aria-live="polite"></p>
+            <div class="fare-form-actions">
+              <button class="btn btn-primary fare-calculate" type="submit" id="fare-submit">
+                <span id="fare-submit-label">Calculate Fare</span>
+                <i class="ri-arrow-right-line" aria-hidden="true"></i>
+              </button>
+              <button class="fare-clear" id="fare-clear" type="button">Clear</button>
+            </div>
+          </form>
+
+          <div class="fare-corridors" role="group" aria-label="Quick corridors">
+            <span>Quick corridors:</span>
+            <button type="button" data-origin="IT Park" data-destination="Ayala Center Cebu">IT Park → Ayala</button>
+            <button type="button" data-origin="Colon Street" data-destination="SM City Cebu">Colon → SM City</button>
+            <button type="button" data-origin="Fuente Osmeña Circle" data-destination="SM City Seaside">Fuente → SM Seaside</button>
+            <button type="button" data-origin="Talamban" data-destination="Colon Street">Talamban → Colon</button>
+            <button type="button" data-origin="Talamban" data-destination="SM City Seaside">Talamban → SM Seaside</button>
+          </div>
+        </section>
+
+        <div class="fare-results">
+          <section class="fare-total-card" aria-labelledby="fare-total-heading">
+            <div class="fare-results-heading">
+              <h2 id="fare-total-heading">Estimated total</h2>
+              <div class="fare-trip-stats" id="fare-trip-stats" hidden>
+                <span id="fare-distance"></span>
+                <span id="fare-transfers"></span>
+              </div>
+            </div>
+            <div class="fare-total-grid">
+              <div class="fare-total-option">
+                <span>Regular</span>
+                <output class="fare-total-card__amount" id="fare-total" aria-label="Regular fare" aria-live="polite">—</output>
+              </div>
+              <div class="fare-total-option fare-total-option--discount">
+                <span>Student / Senior / PWD (20% off)</span>
+                <output class="fare-total-card__amount" id="fare-discount-total" aria-label="Eligible discounted fare" aria-live="polite">—</output>
+                <small class="fare-discount-note" id="fare-discount-note"></small>
+              </div>
+            </div>
+            <p class="fare-total-card__route" id="fare-route-label">Choose From and To, then calculate.</p>
           </section>
 
-          <div class="fare-results">
-            <section class="fare-total-card" aria-labelledby="fare-total-heading">
-              <span class="fare-total-card__label" id="fare-total-heading">Estimated total</span>
-              <output class="fare-total-card__amount" id="fare-total" aria-live="polite">—</output>
-              <span class="fare-total-card__route" id="fare-route-label">Pick From and To, then Calculate</span>
-            </section>
-            <section class="fare-card fare-comparison" aria-labelledby="fare-breakdown-heading">
-              <h2 id="fare-breakdown-heading">Breakdown</h2>
-              <div id="fare-breakdown" class="ri-muted">Fare per leg will show here.</div>
-              <p id="fare-meta" class="ri-muted"></p>
-              <p>Estimates only. Actual fares may differ.</p>
-            </section>
-          </div>
+          <section class="fare-card fare-segments" aria-labelledby="fare-breakdown-heading">
+            <div class="fare-section-heading">
+              <h2 id="fare-breakdown-heading">Segment breakdown</h2>
+              <span id="fare-breakdown-route">Route details will appear here.</span>
+            </div>
+            <div id="fare-breakdown" class="fare-breakdown" aria-live="polite">
+              <p class="fare-empty">Choose two places to see the route and fare details.</p>
+            </div>
+            <p id="fare-meta" class="fare-meta"></p>
+          </section>
+
+          <section class="fare-card fare-rates" aria-labelledby="fare-rates-heading">
+            <div class="fare-section-heading">
+              <h2 id="fare-rates-heading">Base fare references</h2>
+              <span>Admin-maintained estimates</span>
+            </div>
+            <div class="fare-rates-table-wrap">
+              <table>
+                <caption class="sr-only">Estimated base fares and eligible discount notes. This is not an official tariff.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Vehicle type</th>
+                    <th scope="col">Base (first 4 km)</th>
+                    <th scope="col">Succeeding fare</th>
+                    <th scope="col">Discount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Traditional Jeepney</th>
+                    <td>₱13.00</td>
+                    <td>+₱1.80 / km</td>
+                    <td>20% with valid ID</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Modern Jeepney</th>
+                    <td>₱15.00</td>
+                    <td>+₱1.80 / km + ₱2 AC</td>
+                    <td>20% with valid ID</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">City / Provincial Bus</th>
+                    <td>₱15.00</td>
+                    <td>+₱2.00 / km + ₱3 AC</td>
+                    <td>20% with valid ID</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="fare-disclaimer">Estimates only. Fare rules can change; confirm the current fare with your operator.</p>
+          </section>
         </div>
       </div>
-    </main>
-  </div>
+    </div>
+  </main>
   <script src="../js/user-soft.js"></script>
   <script src="../js/location-search.js"></script>
   <script src="../js/fare-guide.js"></script>

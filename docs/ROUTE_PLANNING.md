@@ -8,7 +8,10 @@ The old planner searched direct rides and single transfers at a fixed hub list. 
 
 ## What changed
 
-- The guest form supports catalog search, map selection, one-time browser location, swapping, clearing, and vehicle filters. The server validates map points against the trip catalog. Coordinate lookups stay on Biyahero. Precise map picks and GPS fixes stay out of recent places.
+- The guest form groups places under Cebu City, Mandaue City, Lapu-Lapu City, Talisay City, and Minglanilla. Flask checks both the municipal polygon and nearby catalog coverage for GPS origins and map pins. These lookups stay on Biyahero.
+- A search compares All, Traditional Jeepney, Modern Jeep / CIBUS, and MyBus. Each mode shows the fastest available trip's estimated time and distance. A mode with no matching trip shows an empty state.
+- The selected trip loads OpenStreetMap street geometry and turns from OSRM. The browser requests walking and road profiles separately, keeping catalog stops in their listed order. If a leg cannot load, the map keeps its catalog geometry and the trip keeps its boarding and walking guide.
+- Start Live tracks this device while the page is open. A usable first fix places the map marker. After that, position and heading change on accepted movement, and remaining distance and time change when the fix advances along the selected path. The browser keeps live fixes local. OSRM receives the planned trip points, which may include a chosen GPS origin. The manual step buttons work without geolocation.
 - The comparison view offers Fastest, Cheapest, Fewest Transfers, and Shortest Walk. Open View Itinerary for a selected route, then use Back to Route Results to keep the search. The page keeps those views in memory. Save on this device still saves a trip locally when requested.
 - Results, itinerary, map, and legend use the same leg data. A legend entry is added when its marker or line is drawn. Rides get distinct line patterns and leg numbers. Selecting a segment opens and focuses its itinerary step. A step's Show on map button highlights the path and fits its bounds.
 - Active published reroutes can replace a route's stop order. Route-specific notices show the line, source, dates, and verification label. A route-wide suspension removes the line. Exact stop names in a stop-specific suspension break travel through those stops. General traffic notices remain advisory.
@@ -38,8 +41,8 @@ A staff verification timestamp is required for a Verified label. The existing 90
 | Endpoint | Behavior |
 | --- | --- |
 | GET /api/locations | Partial search across names, barangays, and cities. The limit is validated and capped. |
-| GET /api/geocode/reverse | Looks up coordinates in the local catalog. Returns covered and place. A point over 1.2 km from a catalog place is outside the lookup area. |
-| POST /api/routes/search | Accepts from, to, max_transfers, max_walk_m, and preferred_modes. Returns routes with summary, legs, verification, and advisories alongside the existing options summaries. Bad requests return 400, rate limits return 429, and unavailable route data returns 503. |
+| GET /api/geocode/reverse | Returns covered and place for points in one of the five municipalities within 1.2 km of a listed place in that municipality. |
+| POST /api/routes/search | Accepts from, to, max_transfers, max_walk_m, and preferred_modes. With compare_modes set to true it also returns separate mode_routes for traditional jeepneys, modern jeepneys or CIBUS, and MyBus. Bad requests return 400, rate limits return 429, and unavailable route data returns 503. |
 | POST /api/fares/estimate | Keeps the separate fare guide's existing estimate rules and uses the updated planner. |
 
 Startup creates the ri_fare_rules table and its uniqueness index through existing schema initialization. Existing tables stay in place. A reviewed rule needs a source, verification date, dates of effect, mode, and fixed or distance inputs. An optional route ID scopes a rule to a single route. The migration seeds zero guest fare rules.
@@ -49,11 +52,13 @@ Startup creates the ri_fare_rules table and its uniqueness index through existin
 - app.py and services/catalog.py read live route records and validate guest requests.
 - routing/planner.py builds and ranks journeys. routing/estimation.py accepts database fare rules.
 - database/route_info_schema.sql adds the fare rules table and index.
-- html/plan-trip.html, js/location-search.js, js/plan-trip-map.js, and css/route-search.css wire the form, comparison, itinerary, and legend.
+- html/plan-trip.html, js/location-search.js, js/plan-trip-map.js, js/trip-navigation.js, and css/plan-trip-page.css wire the form, comparison, itinerary, legend, and live directions.
 - test_routing.py covers routes, ranking, and estimates. test_guest_trip.py uses an isolated SQLite database and Flask test client.
 
-Run python -B test_routing.py and python -B test_guest_trip.py. The routing suite passed 29 checks. Both Flask integration tests passed, covering guest access, staff denial, coordinate validation, vehicle filters, unavailable and configured fares, notices, and suspensions. Both JavaScript files passed node --check. A mock-map script also passed checks for route switching, direct and transfer legend entries, line styles, and missing-fare ranking. The in-app browser timed out reaching the local Flask server. Browser interaction and device geolocation still need an end-to-end check.
+Run `python -B test_routing.py` and `python -B -m unittest test_guest_trip test_role_system`. The Flask checks cover out-of-area requests, comparison groups, fare rules, notices, and guest access. Edge checks covered the five city headers, route previews, mode changes, map callouts, 320 px reflow, and stationary, moving, and unavailable GPS states with controlled fixes. The live OSRM car and foot services returned Cebu street steps. Phone GPS accuracy still needs a field check.
 
 ## Data still needed
 
-The pasted request was available. The separate evaluation guide and GIS reference image were absent from the provided files. The catalog and its 1.2 km lookup radius are the current coverage rule until an approved boundary is supplied. The bundled records lack reviewed guest fare rules and field-confirmed road geometry, pedestrian links, transfer records, and measured wait and ride times. Published seed routes remain available for planning estimates with a pending label. Exact walking guidance and field accuracy require validated records.
+The offline boundary file contains five polygons from [geoBoundaries Philippines ADM3](https://www.geoboundaries.org/api/current/gbOpen/PHL/ADM3/), derived from NAMRIA, PSA, and OCHA Philippines data (CC BY 3.0 IGO). MyBus airport stops are based on the [airport's MyBus route sheet](https://www.mactancebuairport.com/pdf/mybus/SMCC-MCIAROUTEScheduleMap.pdf). The CIBUS and Minglanilla seed routes include source links and remain pending staff verification.
+
+Catalog comparisons use estimated speeds and waits. The selected street estimate uses OSRM travel times and the planner's estimated boarding waits. OSRM matches roads between listed stops. Drivers may follow other streets, and the map cannot confirm a vehicle's position, current traffic, or service time. Use the existing Route Desk workflow to review and publish route changes.
