@@ -70,7 +70,7 @@ body.auth-body,
 body.sm-body :is(button, input, select, textarea),
 body.lg-body :is(button, input, select, textarea),
 body.auth-body :is(button, input, select, textarea) {
-  font-family: "Mona Sans", "Plus Jakarta Sans", system-ui, sans-serif;
+  font-family: "Plus Jakarta Sans", "Mona Sans", system-ui, -apple-system, sans-serif;
 }
 
 body.sm-body :is(a, button, input, select, textarea, summary):focus-visible,
@@ -124,14 +124,84 @@ body.auth-body .site-header,
 body.lg-body .site-nav {
   width: 100%;
   margin: 0;
+  min-height: 72px;
+  height: auto;
+  overflow: visible;
+}
+
+body.auth-body .site-header .header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  width: 100%;
+  max-width: 1180px;
+  min-height: 0;
+  height: auto;
+  margin: 0 auto;
+  padding: 0;
+}
+
+body.auth-body .site-header .brand {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: flex-start;
+}
+
+body.auth-body .site-header .site-nav-links {
+  position: static;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  justify-content: center;
+}
+
+body.auth-body .site-header .site-nav-actions {
+  position: static;
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+body.auth-body .auth-grid {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: clamp(20px, 4vw, 48px);
+  width: 100%;
+  max-width: 100%;
+}
+
+body.auth-body .auth-grid > .auth-left,
+body.auth-body .auth-grid > .auth-card {
+  flex: 1 1 280px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+body.auth-body .auth-form-card .btn-full,
+body.auth-body .auth-form-card .btn-primary {
+  position: static;
+  display: flex;
+  width: 100%;
+  max-width: 100%;
 }
 
 body.sm-body .sm-logo,
 body.auth-body .brand,
-body.lg-body .lg-brand {
-  flex: 0 1 190px;
+body.lg-body .lg-brand,
+body.landing-body .brand,
+.admin-shell__header .brand {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: flex-start;
   color: #F8FAFC;
-  font-size: 1.2rem;
+  font-family: "Plus Jakarta Sans", "Mona Sans", system-ui, -apple-system, sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
   text-decoration: none;
 }
 
@@ -151,12 +221,13 @@ body.sm-body .site-nav-links,
 body.auth-body .site-nav-links,
 body.lg-body .site-nav-links {
   display: flex;
-  flex: 1 1 390px;
+  flex: 0 1 auto;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 2px 8px;
   min-width: 0;
+  max-width: 100%;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -173,12 +244,14 @@ body.lg-body .site-nav-links a {
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0 10px;
-  border-radius: 8px;
+  padding: 0 12px;
+  border-radius: 9px;
   color: #94A3B8;
   background: transparent;
-  font-size: .875rem;
-  font-weight: 600;
+  font-family: "Plus Jakarta Sans", "Mona Sans", system-ui, -apple-system, sans-serif;
+  font-size: 14px; /* DESIGN.md font.size.sm — navigation links */
+  font-weight: 650;
+  line-height: 1.2;
   text-decoration: none;
 }
 
@@ -218,11 +291,12 @@ body.sm-body .site-nav-actions,
 body.auth-body .site-nav-actions,
 body.lg-body .site-nav-actions {
   display: flex;
-  flex: 1 1 260px;
+  flex: 1 1 0;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+  min-width: 0;
 }
 
 body.sm-body .site-nav-actions > a,
@@ -231,37 +305,86 @@ body.lg-body .site-nav-actions > a {
   min-height: 44px;
   padding: 0 15px;
   border: 1px solid transparent;
-  border-radius: 12px;
-  color: #0B1120;
+  border-radius: 9999px;
+  color: #FFFFFF;
   background: #F97316;
   font-weight: 700;
   text-decoration: none;
 }
 
+/* Shared guest Login — text + arrow only; soft wash on hover. */
+.landing-nav-actions > .landing-login,
+.landing-header .landing-nav-actions > .landing-login,
+body.lg-body .site-nav-actions > a.auth-header-login,
+body.auth-body .site-nav-actions > a.auth-header-login,
+.guest-login-btn,
+a.guest-login-btn,
+button.guest-login-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  color: #F8FAFC;
+  background: transparent;
+  font-family: "Plus Jakarta Sans", "Mona Sans", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+.landing-nav-actions > .landing-login:hover,
+.landing-header .landing-nav-actions > .landing-login:hover,
+body.lg-body .site-nav-actions > a.auth-header-login:hover,
+body.auth-body .site-nav-actions > a.auth-header-login:hover,
+.guest-login-btn:hover,
+a.guest-login-btn:hover,
+button.guest-login-btn:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, .10);
+}
+
 .landing-nav-actions > .landing-login::after,
-.site-nav-actions > .btn-logout::after {
+.site-nav-actions > .btn-logout::after,
+body.lg-body .site-nav-actions > a.auth-header-login::after,
+body.auth-body .site-nav-actions > a.auth-header-login::after,
+.guest-login-btn::after,
+a.guest-login-btn::after {
   margin-left: 6px;
   content: "→";
 }
 
+.landing-nav-actions > .landing-plan,
 .landing-nav-actions > .landing-plan[href$="plan-trip.html"],
+.site-nav-actions > .site-nav-action,
 .site-nav-actions > .site-nav-action[href$="plan-trip.html"] {
   min-height: 48px;
   padding: 0 20px;
   border-radius: 9999px;
-  color: #fff;
+  color: #FFFFFF;
+  background: #F97316;
   font-size: 1rem;
   font-weight: 750;
 }
 
-body.sm-body .site-nav-actions > .site-nav-action[href$="plan-trip.html"]:hover {
-  color: #fff;
+body.sm-body .site-nav-actions > .site-nav-action:hover,
+body.sm-body .site-nav-actions > .site-nav-action[href$="plan-trip.html"]:hover,
+body.auth-body .site-nav-actions > .site-nav-action:hover,
+body.lg-body .site-nav-actions > .site-nav-action:hover {
+  color: #FFFFFF;
+  background: #EA580C;
 }
 
 body.sm-body .site-nav-actions > a:hover,
 body.auth-body .site-nav-actions > a:hover,
 body.lg-body .site-nav-actions > a:hover {
-  color: #0B1120;
+  color: #FFFFFF;
   background: #EA580C;
 }
 
@@ -309,12 +432,60 @@ body.auth-body :is(.auth-desc, .auth-card__sub, .auth-intro p) {
 
 body.sm-body :is(.trip-commute-panel, .trip-map-wrap, .rs-card, .ri-card, .staff-panel, .fare-card, .fare-total-card, .ri-gate, .ri-banner, .upd-meta, .sm-content-card, .card, .profile-edit-card, .profile-id-card, .route-card, .status-card, .home-tool, .home-quick-plan),
 body.lg-body :is(.lg-card, .lg-aside),
-body.auth-body :is(.auth-card, .auth-left, .auth-form-card) {
+body.auth-body :is(.auth-card, .auth-form-card) {
   border: 1px solid rgba(255, 255, 255, .10);
   border-radius: 18px;
   color: #F8FAFC;
   background: rgba(30, 41, 59, .82);
   box-shadow: 0 20px 44px -34px rgba(0, 0, 0, .8);
+}
+
+/* Signup left copy: no card box, centered on the page. */
+body.auth-body .auth-left {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  border: 0;
+  border-radius: 0;
+  padding: clamp(12px, 3vw, 28px) 12px;
+  color: #F8FAFC;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+}
+
+body.auth-body .auth-left .auth-headline,
+body.auth-body .auth-left .auth-desc {
+  max-width: 36ch;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+}
+
+body.auth-body .auth-left .checklist {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 36ch;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+body.auth-body .auth-left .checklist li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  text-align: center;
 }
 
 body.sm-body :is(.trip-commute-panel, .trip-map-wrap, .staff-panel, .fare-card, .fare-total-card, .ri-card, .rs-card, .sm-content-card),
@@ -422,19 +593,22 @@ body.sm-body .rs-card__times {
   color: #94A3B8;
 }
 
-body.sm-body :is(.btn-primary, .trip-commute-btn, .fare-calculate, .profile-save-btn, .sm-btn--orange),
-body.lg-body :is(.lg-btn--orange, .login-submit),
-body.auth-body :is(.button-primary, .btn-primary) {
+body.sm-body :is(.btn-primary, .trip-commute-btn, .fare-calculate, .profile-save-btn, .sm-btn--orange, .trip-primary, .btn-primary-pill, .landing-plan, .landing-find),
+body.lg-body :is(.lg-btn--orange, .login-submit, .site-nav-action),
+body.auth-body :is(.button-primary, .btn-primary, .site-nav-action),
+.landing-header .landing-nav-actions > .landing-plan {
   border-color: transparent;
-  color: #0B1120;
+  border-radius: 9999px;
+  color: #FFFFFF;
   background: #F97316;
   font-weight: 750;
 }
 
-body.sm-body :is(.btn-primary, .trip-commute-btn, .fare-calculate, .profile-save-btn, .sm-btn--orange):hover,
-body.lg-body :is(.lg-btn--orange, .login-submit):hover,
-body.auth-body :is(.button-primary, .btn-primary):hover {
-  color: #0B1120;
+body.sm-body :is(.btn-primary, .trip-commute-btn, .fare-calculate, .profile-save-btn, .sm-btn--orange, .trip-primary, .btn-primary-pill, .landing-plan, .landing-find):hover,
+body.lg-body :is(.lg-btn--orange, .login-submit, .site-nav-action):hover,
+body.auth-body :is(.button-primary, .btn-primary, .site-nav-action):hover,
+.landing-header .landing-nav-actions > .landing-plan:hover {
+  color: #FFFFFF;
   background: #EA580C;
 }
 
@@ -518,6 +692,13 @@ body.sm-body .leaflet-control-attribution {
   background: rgba(15, 23, 42, .86);
 }
 
+/* Logged-in display names stay orange. */
+body.sm-body .user-name,
+body.sm-body .sm-user__name,
+body.sm-body .user-name-accent {
+  color: #F97316;
+}
+
 body.lg-body .lg-hero__media {
   filter: brightness(.48) saturate(.72);
 }
@@ -527,4 +708,79 @@ body.auth-body .header-inner,
 body.lg-body .lg-header {
   color: #F8FAFC;
   background: rgba(11, 17, 32, .88);
+}
+
+/* Auth headers — same Sign in + Plan a Trip pair as the landing page. */
+body.lg-body .site-nav-actions.auth-header-actions,
+body.auth-body .site-nav-actions.auth-header-actions {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Keep guest Login chips on the shared muted slate look (see above). */
+
+body.lg-body .site-nav-actions > a.auth-header-plan,
+body.auth-body .site-nav-actions > a.auth-header-plan {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 9999px;
+  color: #FFFFFF;
+  background: #F97316;
+  font-family: "Plus Jakarta Sans", "Mona Sans", system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 750;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+body.lg-body .site-nav-actions > a.auth-header-plan:hover,
+body.auth-body .site-nav-actions > a.auth-header-plan:hover {
+  color: #FFFFFF;
+  background: #EA580C;
+}
+
+/* Guest Login wins over orange report / sm button skins — no box, hover only. */
+.report-page .report-button.guest-login-btn,
+.report-page a.guest-login-btn,
+body.sm-body a.guest-login-btn.sm-btn,
+body.sm-body .sm-iconbtn.btn-logout:not([aria-label="Log out"]) {
+  border: 0;
+  border-radius: 9px;
+  color: #F8FAFC;
+  background: transparent;
+  box-shadow: none;
+}
+
+.report-page .report-button.guest-login-btn:hover,
+.report-page a.guest-login-btn:hover,
+body.sm-body a.guest-login-btn.sm-btn:hover,
+body.sm-body .sm-iconbtn.btn-logout:not([aria-label="Log out"]):hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, .10);
+}
+
+/* Report gate guest plan link — orange pill, white text. */
+.report-page .report-gate a.guest-plan-link,
+.report-page .report-gate a.guest-plan-link:visited {
+  border: 0;
+  border-radius: 9999px;
+  color: #FFFFFF;
+  background: #F97316;
+  text-decoration: none;
+}
+
+.report-page .report-gate a.guest-plan-link:hover {
+  color: #FFFFFF;
+  background: #EA580C;
+  text-decoration: none;
 }

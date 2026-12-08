@@ -193,8 +193,6 @@
   }
 
   function create({ onGeometry, onPosition, onPreview, onClearPosition, onStateChange, describeRoute }) {
-    const panel = document.querySelector("#trip-navigation");
-    const eta = document.querySelector("#trip-eta");
     const status = document.querySelector("#trip-navigation-status");
     const turn = document.querySelector("#trip-turn");
     const banner = document.querySelector("#trip-turn-banner");
@@ -204,8 +202,7 @@
     const footer = document.querySelector("#trip-live-bar");
     const liveTime = document.querySelector("#trip-live-time");
     const liveDistance = document.querySelector("#trip-live-distance");
-    const codes = document.querySelector("#trip-overview-codes");
-    const meta = document.querySelector("#trip-overview-meta");
+    const overview = document.querySelector("#trip-step-summary");
     const credit = document.querySelector("#trip-routing-credit");
     const live = document.querySelector("#trip-live");
     const retry = document.querySelector("#trip-retry-directions");
@@ -243,15 +240,15 @@
       previews.hidden = !current;
       showTurn(current, current ? "Step " + (previewIndex + 1) + " of " + shownSteps.length : "",
         shownSteps[previewIndex + 1]);
+      onPreview(current?.point, current ? previewIndex : -1, pan);
       if (!current) return;
       previous.disabled = previewIndex <= 0;
       next.disabled = previewIndex >= shownSteps.length - 1;
-      if (pan && current.point) onPreview(current.point);
     }
 
     function syncButtons() {
       live.disabled = !track || active;
-      onStateChange();
+      onStateChange(!live.disabled, active, !retry.hidden);
     }
 
     function stopLive() {
@@ -276,12 +273,11 @@
       setText(liveDistance, formatDistance(meters) + " remaining · Arrival ~" + arrivalTime(minutes));
     }
 
-    function updateOverview(route, minutes, meters, loading = false) {
+    function updateOverview(route, minutes, meters) {
       const details = describeRoute(route);
-      setText(codes, details.codes);
-      setText(eta, formatTime(minutes) + " (" + formatDistance(meters) + ")");
-      setText(meta, [loading ? "Calculating street ETA…" : "Arrival ~" + arrivalTime(minutes), details.mode, details.fare]
-        .filter(Boolean).join(" · "));
+      const estimate = [Number.isFinite(minutes) ? formatTime(minutes) : "Time unavailable",
+        Number.isFinite(meters) ? formatDistance(meters) : ""].filter(Boolean).join(" · ");
+      setText(overview, [details.codes, estimate, details.fare].join(" · "));
     }
 
     function acceptFix({ coords, timestamp }) {
@@ -331,6 +327,7 @@
       const metersToTurn = Math.max(0, Math.round((step.end - progress) / 5) * 5);
       previews.hidden = true;
       showTurn(upcoming, "In " + turnDistance(metersToTurn), track.steps[stepIndex + 2]);
+      onPreview(upcoming.point, -1, false);
       updateRemaining(remainingMinutes(track, progress), left);
       setLiveStatus("Following your movement", "moving");
     }
@@ -345,6 +342,7 @@
       previews.hidden = true;
       footer.hidden = false;
       showTurn(track.steps[0], "Start of route", track.steps[1]);
+      onPreview(track.steps[0].point, -1, false);
       updateRemaining(remainingMinutes(track, 0), track.meters);
       setLiveStatus("Finding GPS · Waiting for movement", "waiting");
       syncButtons();
@@ -372,12 +370,11 @@
       shownSteps = [];
       previewIndex = 0;
       retry.hidden = true;
-      panel.hidden = !route;
       credit.hidden = !route;
       syncButtons();
       showPreview();
       if (!route) return;
-      updateOverview(route, route.summary.duration_min, route.summary.distance_m, true);
+      updateOverview(route, route.summary.duration_min, route.summary.distance_m);
       const job = new AbortController();
       request = job;
 
@@ -431,7 +428,15 @@
     next.addEventListener("click", () => { if (previewIndex < shownSteps.length - 1) { previewIndex += 1; showPreview(true); } });
     retry.addEventListener("click", () => select(selection, true));
     window.addEventListener("pagehide", stopLive);
-    return { select, startLive, canStart: () => Boolean(track) && !active };
+    return {
+      select,
+      getPreviewIndex: () => previewIndex,
+      previewStep(index) {
+        if (active || !shownSteps[index]) return;
+        previewIndex = index;
+        showPreview(true);
+      },
+    };
   }
 
   globalThis.TripNavigation = { create, measure, formatTime, formatDistance, turnDistance };

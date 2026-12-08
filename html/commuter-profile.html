@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Profile — Biyahero</title>
-  <link rel="preconnect" href="https://fonts.cdnfonts.com" />
-  <link href="https://fonts.cdnfonts.com/css/mona-sans" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css" />
 <link rel="stylesheet" href="../css/shared.css" />
   <link rel="stylesheet" href="../css/commuter.css" />
@@ -30,39 +31,89 @@
 
     /* ── Identity card (left column) ────────────────────── */
     .profile-id-card {
-      background: var(--teal, #111A41);
-      border-radius: 14px;
+      background: var(--biyahero-surface-card, rgba(30, 41, 59, .82));
+      border: 1px solid var(--biyahero-border-subtle, rgba(255, 255, 255, .10));
+      border-radius: clamp(20px, 1.85vw, 34px);
       padding: 32px 24px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 12px;
-      color: #fff;
+      color: var(--biyahero-text-primary, #F8FAFC);
       text-align: center;
+      box-shadow: 0 20px 40px -26px rgb(0 0 0 / .65);
+      backdrop-filter: blur(16px);
     }
     .profile-avatar-xl {
+      position: relative;
       width: 80px; height: 80px;
       border-radius: 50%;
-      background: rgba(255,255,255,0.18);
+      background: var(--biyahero-accent-soft, rgba(249, 115, 22, .15));
+      color: var(--biyahero-accent, #F97316);
       display: flex; align-items: center; justify-content: center;
       font-size: 28px; font-weight: 700;
       letter-spacing: 1px;
-      border: 3px solid rgba(255,255,255,0.3);
+      border: 2px solid color-mix(in srgb, var(--biyahero-accent, #F97316) 40%, transparent);
+      overflow: hidden;
     }
-    .profile-id-name  { font-size: 18px; font-weight: 700; margin-top: 4px; }
-    .profile-id-email { font-size: 13px; opacity: .75; word-break: break-all; }
-    .profile-id-since { font-size: 12px; opacity: .55; margin-top: 4px; }
+    .profile-avatar-xl.has-photo {
+      background: transparent;
+      color: transparent;
+      border-color: var(--biyahero-border-control, rgba(255, 255, 255, .15));
+    }
+    .profile-avatar-xl img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+    .profile-avatar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      margin-top: 4px;
+    }
+    .profile-avatar-actions .profile-save-btn {
+      min-height: 36px;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .profile-avatar-actions input[type="file"] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+    .profile-avatar-hint {
+      flex: 1 1 100%;
+      margin: 0;
+      color: var(--biyahero-text-muted, #64748B);
+      font-size: 11px;
+      text-align: center;
+    }
+    .profile-id-name  { font-size: 18px; font-weight: 700; margin-top: 4px; color: var(--biyahero-text-primary, #F8FAFC); }
+    .profile-id-email { font-size: 13px; color: var(--biyahero-text-secondary, #94A3B8); word-break: break-all; }
+    .profile-id-since { font-size: 12px; color: var(--biyahero-text-muted, #64748B); margin-top: 4px; }
 
     /* ── Edit card (right column) ───────────────────────── */
     .profile-edit-card {
-      background: #fff;
-      border-radius: 14px;
-      border: 1px solid #e8eaf0;
-      padding: 28px 28px 24px;
+      background: var(--biyahero-surface-card, rgba(30, 41, 59, .82)) !important;
+      border-radius: clamp(20px, 1.85vw, 34px) !important;
+      border: 1px solid var(--biyahero-border-subtle, rgba(255, 255, 255, .10)) !important;
+      padding: clamp(20px, 2.2vw, 28px) !important;
+      box-shadow: 0 20px 40px -26px rgb(0 0 0 / .65) !important;
+      backdrop-filter: blur(16px);
+      color: var(--biyahero-text-primary, #F8FAFC);
     }
     .profile-edit-card__title {
       font-size: 16px; font-weight: 700;
-      color: var(--teal, #111A41);
+      color: var(--biyahero-accent, #F97316);
       margin-bottom: 20px;
       display: flex; align-items: center; gap: 8px;
     }
@@ -72,37 +123,40 @@
     .profile-form-group label {
       display: block;
       font-size: 12px; font-weight: 600;
-      color: #6b7280;
+      color: var(--biyahero-text-secondary, #94A3B8);
       text-transform: uppercase;
       letter-spacing: .5px;
       margin-bottom: 6px;
     }
-    .profile-form-group input {
+    .profile-form-group input,
+    .profile-form-group input:focus,
+    .profile-form-group input:focus-visible {
       width: 100%; box-sizing: border-box;
       padding: 10px 12px;
-      border: 1.5px solid #d1d5db;
-      border-radius: 8px;
+      border: 1px solid var(--biyahero-border-control, rgba(255, 255, 255, .15)) !important;
+      border-radius: .93em;
       font-size: 14px;
       font-family: inherit;
-      color: #111827;
-      background: #f9fafb;
+      color: var(--biyahero-text-primary, #F8FAFC) !important;
+      background: color-mix(in srgb, var(--biyahero-surface-base, #0F172A) 82%, transparent) !important;
+      outline: 0 !important;
+      box-shadow: none !important;
       transition: border-color 150ms;
     }
-    .profile-form-group input:focus {
-      outline: none;
-      border-color: var(--teal, #111A41);
-      background: #fff;
+    .profile-form-group input::placeholder {
+      color: var(--biyahero-text-muted, #64748B);
+      opacity: 1;
     }
     .profile-form-group input[readonly] {
-      background: #f3f4f6;
-      color: #9ca3af;
+      background: rgba(15, 23, 42, .55) !important;
+      color: var(--biyahero-text-secondary, #94A3B8) !important;
       cursor: not-allowed;
     }
     .profile-form-hint {
-      font-size: 11px; color: #9ca3af; margin-top: 4px;
+      font-size: 11px; color: var(--biyahero-text-muted, #64748B); margin-top: 4px;
     }
     .profile-form-divider {
-      border: none; border-top: 1px solid #e8eaf0;
+      border: none; border-top: 1px solid var(--biyahero-border-subtle, rgba(255, 255, 255, .10));
       margin: 20px 0;
     }
     .profile-form-row {
@@ -118,14 +172,14 @@
     .profile-save-btn {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 10px 22px;
-      background: var(--teal, #111A41);
-      color: #fff;
-      border: none; border-radius: 8px;
-      font-size: 14px; font-weight: 600;
+      background: var(--biyahero-accent, #F97316);
+      color: #FFFFFF;
+      border: none; border-radius: 9999px;
+      font-size: 14px; font-weight: 700;
       cursor: pointer;
       transition: opacity 150ms;
     }
-    .profile-save-btn:hover  { opacity: .88; }
+    .profile-save-btn:hover  { opacity: .88; background: var(--biyahero-accent-hover, #EA580C); }
     .profile-save-btn:disabled { opacity: .5; cursor: not-allowed; }
 
     .profile-feedback {
@@ -133,8 +187,8 @@
       font-size: 13px; font-weight: 500;
       min-height: 20px;
     }
-    .profile-feedback--ok    { color: #16a34a; }
-    .profile-feedback--error { color: #dc2626; }
+    .profile-feedback--ok    { color: var(--biyahero-success, #34D399); }
+    .profile-feedback--error { color: var(--biyahero-error, #F87171); }
   </style>
   <link rel="stylesheet" href="../css/sm-shell.css" />
   <link rel="stylesheet" href="../css/route-info.css" />
@@ -156,18 +210,17 @@
   <div class="sm-page" id="app-shell">
     {% if not commuter_nav %}
     <header class="sm-header site-nav">
-      <a class="sm-logo" href="dashboard.html" aria-label="Biyahero home">
+      <a class="sm-logo" href="/" aria-label="Biyahero home">
         <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
         <span>Biyahero</span>
       </a>
 
       <nav class="sm-pillnav site-nav-links" aria-label="Main menu">
-        <a href="dashboard.html" class="sm-pillnav__item">Home</a>
+        <a href="/" class="sm-pillnav__item">Home</a>
         <a href="plan-trip.html" class="sm-pillnav__item">Plan a Trip</a>
-        <a href="routes.html" class="sm-pillnav__item">Routes</a>
         <a href="fare-guide.html" class="sm-pillnav__item">Fares</a>
         <a href="updates.html" class="sm-pillnav__item">Updates</a>
-        <a href="report.html" class="sm-pillnav__item">Report issue</a>
+        <a href="report.html" class="sm-pillnav__item">Report an issue</a>
         <template data-account-nav>
           <a href="commuter-profile.html" class="sm-pillnav__item is-active" aria-current="page">Profile</a>
         </template>
@@ -178,8 +231,8 @@
           <div class="sm-user__avatar user-avatar" aria-hidden="true">??</div>
           <span class="sm-user__name user-name">Loading…</span>
         </div>
-        <button type="button" class="sm-iconbtn btn-logout" aria-label="Log in">
-          <i class="ri-login-box-line" aria-hidden="true"></i><span data-session-action>Log in</span>
+        <button type="button" class="sm-iconbtn btn-logout" aria-label="Login">
+          <i class="ri-login-box-line" aria-hidden="true"></i><span data-session-action>Login</span>
         </button>
         <a class="site-nav-action" href="plan-trip.html">Plan a Trip</a>
       </div>
@@ -195,7 +248,7 @@
           <p class="sm-page-hero__sub">Optional account details. You can plan trips as a guest — log in mainly to send realtime reports.</p>
           <div class="sm-page-hero__actions">
             <a class="sm-btn sm-btn--orange" href="plan-trip.html">Plan a Trip <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
-            <a class="sm-btn sm-btn--glass" href="{{ 'CommuterDashboard.html' if commuter_nav else 'dashboard.html' }}">Back Home <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
+            <a class="sm-btn sm-btn--glass" href="{{ 'CommuterDashboard.html' if commuter_nav else '/' }}">Back Home <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
           </div>
         </div>
       </section>
@@ -204,10 +257,9 @@
 
         <div id="profile-guest-gate" class="ri-gate" hidden style="margin:16px;max-width:640px;">
           <h2>You are browsing as Guest</h2>
-          <p>No account needed for Plan Trip, Routes, Fares, or Updates. Log in or Sign up when you want to send a realtime report or keep a profile.</p>
+          <p>No account needed for Plan Trip, Fares, or Updates. Login when you want to send a realtime report or keep a profile.</p>
           <div class="ri-gate__actions">
-            <a class="sm-btn sm-btn--orange" href="login.html?next=/html/commuter-profile.html">Log in</a>
-            <a class="sm-btn sm-btn--glass" href="commuter-signup.html?next=/html/commuter-profile.html">Sign up</a>
+            <a class="sm-btn guest-login-btn" href="login.html?next=/html/commuter-profile.html">Login</a>
             <a class="sm-btn sm-btn--glass" href="plan-trip.html">Keep planning</a>
           </div>
         </div>
@@ -216,7 +268,15 @@
 
           <!-- Left: identity card -->
           <div class="profile-id-card">
-            <div class="profile-avatar-xl" id="profile-avatar">??</div>
+            <div class="profile-avatar-xl" id="profile-avatar" aria-hidden="true">??</div>
+            <div class="profile-avatar-actions">
+              <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" />
+              <button type="button" class="profile-save-btn" id="avatar-upload-btn">
+                <i class="ri-camera-line" aria-hidden="true"></i> Upload photo
+              </button>
+              <p class="profile-avatar-hint">JPG, PNG, or WEBP · under 2 MB</p>
+              <p class="profile-feedback" id="avatar-feedback" role="status" aria-live="polite"></p>
+            </div>
             <div class="profile-id-name"  id="profile-name">Loading…</div>
             <div class="profile-id-email" id="profile-email"></div>
             <span class="badge badge-teal"><i class="ri-user-line"></i> Commuter</span>
@@ -311,8 +371,38 @@
       return d.toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
     }
 
+    function paintProfileAvatar(user) {
+      const el = document.getElementById("profile-avatar");
+      if (!el) return;
+      if (window.biyaheroPaintAvatar) {
+        window.biyaheroPaintAvatar(el, user);
+        return;
+      }
+      if (user && user.avatar_url) {
+        el.classList.add("has-photo");
+        el.replaceChildren();
+        const img = document.createElement("img");
+        img.src = user.avatar_url;
+        img.alt = "";
+        el.appendChild(img);
+      } else {
+        el.classList.remove("has-photo");
+        el.textContent = (user && user.initials) || "??";
+      }
+    }
+
+    function paintHeaderAvatars(user) {
+      document.querySelectorAll(".user-avatar").forEach((el) => {
+        if (window.biyaheroPaintAvatar) window.biyaheroPaintAvatar(el, user);
+        else el.textContent = (user && user.initials) || "??";
+      });
+      document.querySelectorAll(".user-name").forEach((el) => {
+        el.textContent = (user && user.fullname) || "";
+      });
+    }
+
     function populateForm(user) {
-      document.getElementById("profile-avatar").textContent = user.initials || "??";
+      paintProfileAvatar(user);
       document.getElementById("profile-name").textContent   = user.fullname || "";
       document.getElementById("profile-email").textContent  = user.email    || "";
       document.getElementById("profile-since").textContent  =
@@ -325,6 +415,64 @@
 
     // Re-populate if user.js fires after the inline script
     window.addEventListener("biyahero-user-ready", (e) => populateForm(e.detail));
+
+    // ── Avatar upload ────────────────────────────────────
+    const avatarFile = document.getElementById("avatar-file");
+    const avatarBtn = document.getElementById("avatar-upload-btn");
+    const avatarFeedback = document.getElementById("avatar-feedback");
+
+    avatarBtn?.addEventListener("click", () => avatarFile?.click());
+    avatarFile?.addEventListener("change", async () => {
+      const file = avatarFile.files && avatarFile.files[0];
+      if (!file) return;
+      avatarFeedback.textContent = "";
+      avatarFeedback.className = "profile-feedback";
+      if (file.size > 2 * 1024 * 1024) {
+        avatarFeedback.textContent = "Keep the photo under 2 MB.";
+        avatarFeedback.className = "profile-feedback profile-feedback--error";
+        avatarFile.value = "";
+        return;
+      }
+
+      const body = new FormData();
+      body.append("avatar", file);
+      avatarBtn.disabled = true;
+      avatarBtn.innerHTML = '<i class="ri-loader-4-line" aria-hidden="true"></i> Uploading…';
+
+      try {
+        const res = await fetch("/api/profile/avatar", {
+          method: "POST",
+          credentials: "same-origin",
+          body,
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          avatarFeedback.textContent = data.error || "Could not save photo.";
+          avatarFeedback.className = "profile-feedback profile-feedback--error";
+          return;
+        }
+        const nextUser = {
+          ...(window.biyaheroUser || {}),
+          avatar_url: data.avatar_url,
+          initials: data.initials || (window.biyaheroUser && window.biyaheroUser.initials) || "??",
+        };
+        window.biyaheroUser = nextUser;
+        try {
+          sessionStorage.setItem("biyahero_user", JSON.stringify(nextUser));
+        } catch (_) { /* Storage may be blocked. */ }
+        paintProfileAvatar(nextUser);
+        paintHeaderAvatars(nextUser);
+        avatarFeedback.textContent = "Photo saved.";
+        avatarFeedback.className = "profile-feedback profile-feedback--ok";
+      } catch (_) {
+        avatarFeedback.textContent = "Could not connect to the server.";
+        avatarFeedback.className = "profile-feedback profile-feedback--error";
+      } finally {
+        avatarBtn.disabled = false;
+        avatarBtn.innerHTML = '<i class="ri-camera-line" aria-hidden="true"></i> Upload photo';
+        avatarFile.value = "";
+      }
+    });
 
     // ── Form submit ──────────────────────────────────────
     const form       = document.getElementById("profile-form");
@@ -365,11 +513,19 @@
         if (data.ok) {
           feedback.textContent = "Profile updated successfully.";
           feedback.className = "profile-feedback profile-feedback--ok";
-          // Update identity card live
-          document.getElementById("profile-avatar").textContent = data.initials || "??";
-          document.getElementById("profile-name").textContent   = data.fullname || "";
-          document.querySelectorAll(".user-avatar").forEach(el => el.textContent = data.initials || "??");
-          document.querySelectorAll(".user-name").forEach(el   => el.textContent = data.fullname || "");
+          const nextUser = {
+            ...(window.biyaheroUser || {}),
+            fullname: data.fullname,
+            initials: data.initials || "??",
+            avatar_url: data.avatar_url || (window.biyaheroUser && window.biyaheroUser.avatar_url) || null,
+          };
+          window.biyaheroUser = nextUser;
+          try {
+            sessionStorage.setItem("biyahero_user", JSON.stringify(nextUser));
+          } catch (_) { /* Storage may be blocked. */ }
+          paintProfileAvatar(nextUser);
+          document.getElementById("profile-name").textContent = data.fullname || "";
+          paintHeaderAvatars(nextUser);
           // Clear password fields
           document.getElementById("edit-current-pw").value = "";
           document.getElementById("edit-new-pw").value     = "";

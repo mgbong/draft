@@ -21,6 +21,7 @@
 html { min-width: 320px; scroll-behavior: smooth; }
 
 body.landing-body {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -28,13 +29,42 @@ body.landing-body {
   overflow-x: hidden;
   color: var(--landing-white);
   background-color: var(--landing-bg);
-  background-image:
-    radial-gradient(ellipse at 88% 86%, rgba(249, 115, 22, .14), transparent 34%),
-    radial-gradient(ellipse at 8% 8%, rgba(59, 130, 246, .08), transparent 36%),
-    radial-gradient(rgba(148, 163, 184, .11) .8px, transparent .8px);
-  background-size: auto, auto, 24px 24px;
   font-family: var(--site-font, "Plus Jakarta Sans"), system-ui, sans-serif;
   line-height: 1.5;
+  isolation: isolate;
+}
+
+/* Full-bleed Cebu night photo — behind content, tinted to Midnight Navy. */
+body.landing-body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background-color: var(--landing-bg);
+  background-image: url("/img/landing-cebu-night.jpg");
+  background-repeat: no-repeat;
+  background-position: center 35%;
+  background-size: cover;
+  pointer-events: none;
+}
+
+/* Navy wash + soft orange / sky accents so the photo joins the system theme. */
+body.landing-body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(11, 17, 32, 0.78) 0%,
+      rgba(11, 17, 32, 0.58) 42%,
+      rgba(11, 17, 32, 0.88) 100%
+    ),
+    radial-gradient(ellipse at 88% 86%, rgba(249, 115, 22, 0.16), transparent 38%),
+    radial-gradient(ellipse at 12% 12%, rgba(59, 130, 246, 0.10), transparent 40%),
+    linear-gradient(0deg, rgba(11, 17, 32, 0.35), rgba(11, 17, 32, 0.35));
 }
 
 .landing-body a { color: inherit; text-decoration: none; }
@@ -64,9 +94,9 @@ body.landing-body {
   top: 0;
   width: 100%;
   border-bottom: 1px solid var(--landing-border-subtle);
-  background: rgba(11, 17, 32, .85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(11, 17, 32, .88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 html:has(.guest-header) {
@@ -105,15 +135,18 @@ html:has(.guest-header) {
 
 .landing-header .brand {
   display: inline-flex;
-  flex: 0 1 190px;
+  flex: 1 1 0;
   align-items: center;
   justify-content: flex-start;
   gap: 12px;
+  min-width: 0;
   min-height: 48px;
   color: var(--landing-white);
-  font-size: 1.25rem;
+  font-family: "Plus Jakarta Sans", "Mona Sans", system-ui, sans-serif;
+  font-size: 20px;
   font-weight: 800;
-  letter-spacing: -.035em;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
 }
 
 .landing-header .landing-nav .site-brand-mark {
@@ -129,18 +162,27 @@ html:has(.guest-header) {
 }
 .landing-header .site-brand-mark img { display: block; width: 25px; height: 25px; }
 
-.landing-header .landing-nav-links {
+.landing-header .landing-nav-links,
+.landing-header .trip-guest-menu:not(.is-compact):not(.is-collapsible),
+.landing-header .commuter-navigation:not(.is-compact):not(.is-collapsible) {
   display: flex;
-  flex: 1 1 390px;
+  flex: 0 1 auto;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 2px 10px;
   min-width: 0;
+  max-width: 100%;
   border: 0;
   padding: 0;
   background: none;
   box-shadow: none;
+}
+
+.landing-header .trip-guest-menu:not(.is-compact):not(.is-collapsible) > .landing-nav-links,
+.landing-header .commuter-navigation:not(.is-compact):not(.is-collapsible) > .landing-nav-links {
+  flex: 0 1 auto;
+  justify-content: center;
 }
 
 .landing-header .landing-nav-links a,
@@ -153,13 +195,14 @@ html:has(.guest-header) {
   padding: 0 12px;
   border-radius: 9px;
   color: var(--landing-muted);
-  font-size: .875rem;
+  font-family: "Plus Jakarta Sans", "Mona Sans", system-ui, sans-serif;
+  font-size: 14px;
   font-weight: 650;
+  line-height: 1.2;
   transition: color var(--landing-motion) ease, background-color var(--landing-motion) ease, transform var(--landing-motion) ease;
 }
-.landing-header .landing-nav-links a { font-size: .82rem; }
 .landing-header .landing-nav-links a:hover,
-.landing-header .landing-nav-actions .landing-login:hover { color: var(--landing-white); background: rgba(255,255,255,.05); }
+.landing-header .landing-nav-actions .landing-login:hover { color: #FFFFFF; background: rgba(255,255,255,.10); }
 .landing-header .landing-nav-links a[aria-current="page"],
 .landing-header .landing-nav-links a[aria-current="page"]:hover {
   position: relative;
@@ -179,24 +222,30 @@ html:has(.guest-header) {
 
 .landing-header .landing-nav-actions {
   display: flex;
-  flex: 0 0 auto;
-  flex-wrap: nowrap;
+  flex: 1 1 0;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
 }
-.landing-header .landing-nav-actions > .landing-login { color: var(--landing-muted); }
+.landing-header .landing-nav-actions > .landing-login {
+  border: 0;
+  color: #F8FAFC;
+  background: transparent;
+}
 .landing-header .landing-nav-actions > .landing-plan {
   min-height: 48px;
   padding: 0 20px;
   border-radius: 9999px;
-  color: #0B1120;
+  color: #FFFFFF;
   background: var(--landing-orange);
   font-size: 1rem;
   font-weight: 750;
 }
 .landing-header .landing-nav-actions > .landing-plan:hover {
-  color: #0B1120;
+  color: #FFFFFF;
   background: var(--landing-orange-hover);
   transform: translateY(-1px);
 }
@@ -218,6 +267,12 @@ html:has(.guest-header) {
   max-width: 1080px;
   min-width: 0;
   text-align: center;
+  text-shadow: 0 1px 18px rgba(11, 17, 32, 0.45);
+}
+.landing-welcome .landing-search,
+.landing-welcome .landing-popular,
+.landing-welcome .landing-guest {
+  text-shadow: none;
 }
 
 .landing-welcome h1 {
@@ -324,16 +379,17 @@ html:has(.guest-header) {
 .landing-swap:hover { border-color: rgba(249, 115, 22, .45); background: var(--landing-surface-hover); transform: rotate(180deg); }
 .landing-find {
   display: inline-flex;
-  flex: 0 1 180px;
+  flex: 1 1 140px;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-width: 140px;
+  min-width: min(140px, 100%);
+  max-width: 100%;
   min-height: 56px;
   padding: 0 20px;
   border: 0;
-  border-radius: 15px;
-  color: var(--landing-bg);
+  border-radius: 9999px;
+  color: #FFFFFF;
   background: var(--landing-orange);
   box-shadow: 0 8px 20px rgba(249, 115, 22, .2);
   font-weight: 750;

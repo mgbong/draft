@@ -84,9 +84,9 @@ class RoleSystemTests(unittest.TestCase):
         self.addCleanup(planner.close)
         self.assertEqual(planner.status_code, 200)
         self.sign_in("route_admin")
-        self.assertEqual(self.client.get(path).location, "/html/AdminDashboard.html")
+        self.assertEqual(self.client.get(path).location, server.STAFF_HOME["route_admin"])
         self.sign_in("system_admin")
-        self.assertEqual(self.client.get(path).location, "/html/AdminDashboard.html")
+        self.assertEqual(self.client.get(path).location, server.STAFF_HOME["system_admin"])
         self.sign_in("passenger")
         dashboard = self.client.get(path)
         self.addCleanup(dashboard.close)
@@ -133,7 +133,7 @@ class RoleSystemTests(unittest.TestCase):
         self.assertEqual(public.status_code, 200)
         self.assertIn(b'class="landing-login" href="/html/login.html"', public.data)
         self.sign_in("route_admin")
-        self.assertEqual(self.client.get(path).location, "/html/AdminDashboard.html")
+        self.assertEqual(self.client.get(path).location, server.STAFF_HOME["route_admin"])
         self.sign_in("passenger")
         self.assertEqual(self.client.get("/html/plan-trip.html" + trip).location, path + trip)
         planner = self.client.get(path + trip)
@@ -213,6 +213,33 @@ class RoleSystemTests(unittest.TestCase):
             conn.execute("DELETE FROM audit_logs")
         conn.close()
 
+    def test_system_admin_can_create_staff_account_with_temp_password(self):
+        self.sign_in("system_admin")
+        created = self.client.post("/api/admin/users", json={
+            "fullname": "Route Desk Lead",
+            "email": "route.lead@test.local",
+            "username": "routelead",
+            "role": "route_admin",
+        })
+        self.assertEqual(created.status_code, 201)
+        body = created.get_json()
+        self.assertTrue(body["ok"])
+        self.assertTrue(body["temporary_password"])
+        self.assertEqual(body["user"]["role"], "route_admin")
+        self.assertEqual(body["user"]["status"], "pending")
+        listing = self.client.get("/api/admin/users").get_json()
+        match = next(user for user in listing["users"] if user["email"] == "route.lead@test.local")
+        self.assertEqual(match["account_status"], "pending")
+        self.assertTrue(match["permissions"]["can_manage_routes_stops"])
+        self.assertFalse(match["permissions"]["can_edit_settings"])
+        denied = self.client.post("/api/login", json={"email": "route.lead@test.local", "password": body["temporary_password"]})
+        self.assertEqual(denied.status_code, 403)
+        approved = self.client.patch(f"/api/admin/users/{match['id']}", json={"account_status": "approved"})
+        self.assertEqual(approved.status_code, 200)
+        overview = self.client.get("/api/admin/overview").get_json()
+        self.assertGreaterEqual(overview["counts"]["pending_accounts"], 0)
+        self.assertIn("approved_accounts", overview["counts"])
+
     def test_report_form_validation_and_private_followup(self):
         payload = {
             "category": "incorrect_stop", "route_code": "01K", "stop_name": "Pier 1",
@@ -276,9 +303,23 @@ class RoleSystemTests(unittest.TestCase):
     def test_route_admin_cannot_manage_system_accounts(self):
         self.sign_in("route_admin")
         self.assertEqual(self.client.get("/api/admin/users").status_code, 403)
-        self.assertEqual(self.client.get("/api/staff/routes").status_code, 403)
-        self.assertEqual(self.client.get("/api/admin/fares").status_code, 403)
+        self.assertEqual(self.client.get("/api/admin/settings").status_code, 403)
         self.assertEqual(self.client.get("/api/admin/reports").status_code, 200)
+
+    def test_route_admin_can_manage_routes_stops_and_fares(self):
+        self.sign_in("route_admin")
+        self.assertEqual(self.client.get("/api/staff/routes").status_code, 200)
+        self.assertEqual(self.client.get("/api/staff/overview").status_code, 200)
+        desk = self.client.get("/html/RouteAdminDashboard.html")
+        self.assertEqual(desk.status_code, 200)
+        self.assertIn(b"Route management", desk.data)
+        created = self.client.post("/api/staff/routes", json={
+            "code": "RA1", "name": "Route Admin Line", "mode": "jeepney",
+            "description": "Managed by route admin.", "source_url": "https://example.com/source",
+            "terminal_start": "Colon", "terminal_end": "Ayala",
+        })
+        self.assertEqual(created.status_code, 201, created.get_data(as_text=True))
+        self.assertEqual(self.client.get("/api/admin/fares").status_code, 200)
 
     def test_staff_advisory_from_report_reaches_guest_feed_and_report_owner(self):
         self.assertEqual(self.client.get("/html/AdminDashboard.html").status_code, 302)
@@ -290,7 +331,12 @@ class RoleSystemTests(unittest.TestCase):
         report_id = response.json["report"]["id"]
         self.assertEqual(self.client.get("/html/AdminDashboard.html").location, server.COMMUTER_DASHBOARD)
         self.sign_in("route_admin")
-        self.assertEqual(self.client.get("/html/AdminDashboard.html").status_code, 200)
+        self.assertEqual(self.client.get("/html/AdminDashboard.html").location, server.STAFF_HOME["route_admin"])
+        desk = self.client.get("/html/RouteAdminDashboard.html")
+        self.addCleanup(desk.close)
+        self.assertEqual(desk.status_code, 200)
+        legacy = self.client.get("/html/staff-route-desk.html")
+        self.assertEqual(legacy.status_code, 302)
         path = f"/api/admin/reports/{report_id}"
         self.assertEqual(self.client.patch(path, json={"status": "under_review"}).status_code, 200)
         self.assertEqual(self.client.patch(path, json={
@@ -300,13 +346,22 @@ class RoleSystemTests(unittest.TestCase):
             "status": "approved", "review_notes": "Confirmed with staff in the area.",
         }).status_code, 200)
         draft = self.client.post(path + "/convert", json={"target": "advisory"}).json["draft"]
-        published = self.client.post("/api/admin/advisories", json={
+        # Route desk submits a draft; System Admin Approve publishes it to the guest feed.
+        submitted = self.client.post("/api/staff/advisories", json={
             "originating_report_id": draft["originating_report_id"], "title": "Pardo traffic diversion",
             "description": draft["description"], "advisory_type": "road_closure",
-            "severity": "info", "starts_at": "2000-01-01T00:00:00+00:00", "status": "published",
-            "lgu": "Cebu City",
+            "severity": "info", "starts_at": "2000-01-01T00:00:00+00:00",
+            "lgu": "Cebu City", "scope": "route_ops",
         })
-        self.assertEqual(published.status_code, 200, published.get_data(as_text=True))
+        self.assertEqual(submitted.status_code, 200, submitted.get_data(as_text=True))
+        advisory_id = submitted.get_json()["advisory"]["id"]
+        self.assertEqual(submitted.get_json()["advisory"]["status"], "draft")
+        self.sign_in("system_admin")
+        approved = self.client.post("/api/admin/live-updates/review", json={
+            "entity_type": "advisory", "entity_id": advisory_id, "approve": True,
+            "note": "Approved for riders.",
+        })
+        self.assertEqual(approved.status_code, 200, approved.get_data(as_text=True))
         self.sign_in("passenger")
         self.assertEqual(self.client.get("/api/reports/mine").json["reports"][0]["status"], "published")
         self.client.post("/api/logout")

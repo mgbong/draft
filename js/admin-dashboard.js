@@ -1,115 +1,117 @@
 (() => {
   const status = document.querySelector("#overview-status");
-  const labels = {
-    pending_reports: "Pending reports", resolved_reports: "Resolved in 7 days",
-    active_advisories: "Active advisories", published_routes: "Published routes",
-    unverified_routes: "Unverified routes", commuters: "Commuter accounts",
-  };
+  const statusMetrics = [
+    { key: "total_accounts", label: "Registered accounts", icon: "ri-group-line", tone: "blue" },
+    { key: "pending_accounts", label: "Pending", icon: "ri-time-line", tone: "orange" },
+    { key: "approved_accounts", label: "Approved", icon: "ri-checkbox-circle-line", tone: "green" },
+    { key: "declined_accounts", label: "Declined", icon: "ri-close-circle-line", tone: "gray" },
+  ];
+  const roleMetrics = [
+    { key: "passengers", label: "Passenger / users", icon: "ri-user-line", tone: "green" },
+  ];
   const overviewTime = new Intl.DateTimeFormat("en-PH", {
-    timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short",
+    timeZone: "Asia/Manila",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
   });
+
   function text(tag, value, className) {
     const element = document.createElement(tag);
     element.textContent = value;
     if (className) element.className = className;
     return element;
   }
-  function renderCoverage(areas) {
-    const list = document.querySelector("#admin-coverage");
-    const canEditRoutes = Boolean(document.querySelector("#route-lgu"));
-    const items = areas.map((area) => {
-      const item = text("li", "");
-      const row = canEditRoutes ? text("a", "", "commuter-row admin-attention-link") : text("div", "", "commuter-row");
-      if (canEditRoutes) row.href = "#coverage-routes=" + encodeURIComponent(area.lgu);
-      const summary = text("div", "", "commuter-row-copy");
-      summary.append(text("strong", area.lgu),
-        text("span", `${area.verified} verified · ${area.unverified} unverified · ${area.conflicting} conflicting`));
-      row.append(summary);
-      if (!area.verified) row.append(text("span", "No verified routes", "report-badge admin-attention-code"));
-      item.append(row);
-      return item;
-    });
-    list.replaceChildren(...(items.length ? items : [text("li", "No coverage data.")]));
+
+  const ACTION_LABELS = {
+    account_create: "Account created",
+    account_status: "Account status changed",
+    role_change: "Role changed",
+    permissions_change: "Permissions changed",
+    password_reset: "Password reset",
+    config_change: "System setting changed",
+    report_review: "Report reviewed",
+    route_content_edit: "Route content edited",
+  };
+
+  function titleCase(value) {
+    if (ACTION_LABELS[value]) return ACTION_LABELS[value];
+    const words = String(value || "").replaceAll("_", " ").trim();
+    return words ? words.replace(/\b\w/g, (letter) => letter.toUpperCase()) : "Change";
   }
-  function appendTime(row, value, prefix = "") {
-    const timestamp = new Date(value);
-    if (!value || !Number.isFinite(timestamp.getTime())) return;
-    const time = text("time", prefix + overviewTime.format(timestamp));
-    time.dateTime = timestamp.toISOString();
-    row.append(time);
+
+  function metricCard(metric, counts) {
+    const card = text("article", "", "admin-metric");
+    const copy = text("div", "", "admin-metric__copy");
+    copy.append(
+      text("strong", String(counts[metric.key] ?? 0), "admin-metric__value"),
+      text("span", metric.label, "admin-metric__label"),
+    );
+    const iconWrap = text("span", "", `admin-metric__icon admin-metric__icon--${metric.tone}`);
+    const icon = document.createElement("i");
+    icon.className = metric.icon;
+    icon.setAttribute("aria-hidden", "true");
+    iconWrap.append(icon);
+    card.append(copy, iconWrap);
+    return card;
   }
-  function renderAttention({ reports, advisories, routes, can_review: canReview }) {
-    const container = document.querySelector("#admin-attention");
-    const canEditRoutes = Boolean(document.querySelector("#route-form"));
-    const groups = [
-      ["Pending reports", reports.map((item) => ({
-        title: item.ref_code, time: item.created_at, prefix: "Sent", href: canReview ? `#report-${item.id}` : "",
-      }))],
-      ["Advisories with an end time", advisories.map((item) => ({
-        title: item.title, time: item.ends_at, prefix: "Ends", href: canReview ? `#advisory-${item.id}` : "",
-      }))],
-      ["Routes to review", routes.map((item) => ({
-        title: item.name, code: item.code,
-        href: canEditRoutes ? `#route-${item.id}` : `routes.html?route=${encodeURIComponent(item.code)}`,
-      }))],
-    ];
-    container.replaceChildren();
-    for (const [title, items] of groups) {
-      if (!items.length) continue;
-      const group = text("div", "", "admin-attention-group");
-      const rows = text("ul", "", "commuter-list");
-      for (const item of items) {
-        const entry = text("li", "");
-        const row = item.href ? text("a", "", "commuter-row admin-attention-link") : text("div", "", "commuter-row");
-        if (item.href) row.href = item.href;
-        const label = text("span", "", "admin-attention-title");
-        if (item.code) label.append(text("span", item.code, "report-badge admin-attention-code"));
-        label.append(text("strong", item.title));
-        row.append(label);
-        appendTime(row, item.time, item.prefix ? item.prefix + " " : "");
-        entry.append(row);
-        rows.append(entry);
-      }
-      group.append(text("h4", title), rows);
-      container.append(group);
-    }
-    if (!container.childElementCount) container.append(text("p", "Nothing needs attention."));
-  }
+
   function renderActivity(items) {
     const container = document.querySelector("#admin-activity");
     if (!container) return;
+    if (!(items || []).length) {
+      container.replaceChildren(text("li", "No recent changes.", "admin-empty"));
+      return;
+    }
     const rows = items.map((item) => {
-      const row = text("li", "", "commuter-row");
-      const details = text("span", "", "commuter-row-copy");
-      const action = item.action.replaceAll("_", " ");
-      details.append(text("strong", action.charAt(0).toUpperCase() + action.slice(1)),
-        text("span", item.target_entity.replaceAll("_", " ")));
-      row.append(details);
-      appendTime(row, item.created_at);
+      const row = text("li", "", "admin-activity__row");
+      const main = text("div", "", "admin-activity__main");
+      const title = text("div", "", "admin-activity__title");
+      title.append(text("strong", titleCase(item.action)));
+      if (item.target_entity) {
+        const tag = text("span", String(item.target_entity).replaceAll("_", " "), "admin-tag");
+        title.append(tag);
+      }
+      const metaParts = [
+        String(item.action || "").replaceAll("_", " "),
+        [item.target_entity, item.target_id].filter(Boolean).join(" ").replaceAll("_", " "),
+        item.actor_role ? `by ${String(item.actor_role).replaceAll("_", " ")}` : "",
+      ].filter(Boolean);
+      main.append(title, text("p", metaParts.join(" · "), "admin-activity__meta"));
+      row.append(main);
+      const stamp = new Date(item.created_at);
+      if (Number.isFinite(stamp.getTime())) {
+        const time = text("time", overviewTime.format(stamp), "admin-activity__time");
+        time.dateTime = stamp.toISOString();
+        row.append(time);
+      }
       return row;
     });
-    container.replaceChildren(...(rows.length ? rows : [text("li", "No recent changes.")]));
+    container.replaceChildren(...rows);
   }
+
   async function loadOverview() {
+    if (!status) return;
     try {
       const response = await fetch("/api/admin/overview", { cache: "no-store" });
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error();
-      document.querySelector("#admin-counts").replaceChildren(...Object.entries(labels).map(([key, label]) => {
-        const card = text("div", "", "report-card admin-overview-count");
-        card.append(text("strong", data.counts[key]), text("span", label));
-        return card;
-      }));
-      renderAttention(data.attention);
+      const counts = data.counts || {};
+      const board = document.querySelector("#admin-counts");
+      board.replaceChildren(
+        ...statusMetrics.map((metric) => metricCard(metric, counts)),
+        ...roleMetrics.map((metric) => metricCard(metric, counts)),
+      );
       renderActivity(data.activity);
-      renderCoverage(data.coverage);
       status.textContent = "";
     } catch {
-      const retry = text("button", "Try again", "report-button");
+      const retry = text("button", "Try again", "admin-btn admin-btn--soft");
       retry.type = "button";
       retry.addEventListener("click", loadOverview, { once: true });
       status.replaceChildren("Could not load the dashboard. ", retry);
     }
   }
+
+  window.refreshAdminOverview = loadOverview;
   loadOverview();
 })();

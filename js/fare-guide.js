@@ -43,13 +43,13 @@ function clearEstimate(message = "Choose two places to see the route and fare de
   fareDiscountTotal.setAttribute("aria-label", "Eligible discounted fare not calculated");
   fareDiscountNote.textContent = "";
   fareRouteLabel.textContent = "Choose From and To, then calculate.";
-  fareStats.hidden = true;
-  fareMeta.textContent = "";
+  if (fareStats) fareStats.hidden = true;
+  if (fareMeta) fareMeta.textContent = "";
   if (fareBreakdown) {
-    fareBreakdownRoute.textContent = "Route details will appear here.";
+    if (fareBreakdownRoute) fareBreakdownRoute.textContent = "Route details will appear here.";
     fareBreakdown.replaceChildren();
     addTextElement(fareBreakdown, "p", "fare-empty", message);
-  } else {
+  } else if (message && message !== "Choose two places to see the route and fare details.") {
     fareRouteLabel.textContent = message;
   }
 }
@@ -60,14 +60,16 @@ function showNoRoute(suggestions) {
   fareDiscountTotal.textContent = "—";
   fareDiscountTotal.setAttribute("aria-label", "No discounted fare estimate available");
   fareDiscountNote.textContent = "";
-  fareRouteLabel.textContent = "No route found for this trip.";
-  fareStats.hidden = true;
-  fareMeta.textContent = "";
+  fareRouteLabel.textContent = "No route found for this vehicle mode. Try another mode or nearby places.";
+  if (fareStats) fareStats.hidden = true;
+  if (fareMeta) fareMeta.textContent = "";
   if (!fareBreakdown) {
-    fareRouteLabel.textContent = "No route found for this vehicle mode. Try another mode or nearby places.";
+    if (suggestions.length) {
+      fareRouteLabel.textContent += " Nearby: " + suggestions.slice(0, 3).join(", ") + ".";
+    }
     return;
   }
-  fareBreakdownRoute.textContent = "Try another vehicle mode or nearby places.";
+  if (fareBreakdownRoute) fareBreakdownRoute.textContent = "Try another vehicle mode or nearby places.";
   fareBreakdown.replaceChildren();
 
   addTextElement(fareBreakdown, "p", "fare-empty", "No transit route found for this vehicle mode. Try the other mode or nearby places.");
@@ -106,6 +108,7 @@ function renderDiscounts(discounts = {}) {
 }
 
 function renderSegments(legs = []) {
+  if (!fareBreakdown) return;
   fareBreakdown.replaceChildren();
   if (!legs.length) {
     addTextElement(fareBreakdown, "p", "fare-empty", "Segment details are not available for this route.");
@@ -152,19 +155,25 @@ function renderEstimate(data, from, to) {
   fareTotal.setAttribute("aria-label", route.fare_summary?.aria_label || `Estimated fare ${regularFare}`);
   renderDiscounts(route.discounted_fares);
   fareRouteLabel.textContent = `${routeNames} · About ${route.duration_min} min`;
-  fareStats.hidden = false;
-  document.querySelector("#fare-distance").textContent = formatDistance(route.distance_meters);
-  document.querySelector("#fare-transfers").textContent =
-    `${route.transfers} ${route.transfers === 1 ? "transfer" : "transfers"}`;
+  if (fareStats) {
+    fareStats.hidden = false;
+    const distanceEl = document.querySelector("#fare-distance");
+    const transfersEl = document.querySelector("#fare-transfers");
+    if (distanceEl) distanceEl.textContent = formatDistance(route.distance_meters);
+    if (transfersEl) {
+      transfersEl.textContent =
+        `${route.transfers} ${route.transfers === 1 ? "transfer" : "transfers"}`;
+    }
+  }
   if (fareBreakdown) {
-    fareBreakdownRoute.textContent = routeNames;
+    if (fareBreakdownRoute) fareBreakdownRoute.textContent = routeNames;
     renderSegments(route.legs);
   }
 
   const meta = data.meta || {};
   const sourceNote = route.fare_summary?.source_note || "Fares are estimates and may change.";
   const updated = meta.fare_updated_at || route.fare_summary?.last_updated;
-  fareMeta.textContent = updated ? `${sourceNote} Updated ${updated}.` : sourceNote;
+  if (fareMeta) fareMeta.textContent = updated ? `${sourceNote} Updated ${updated}.` : sourceNote;
 }
 
 async function estimate() {

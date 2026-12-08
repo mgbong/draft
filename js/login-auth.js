@@ -64,8 +64,20 @@ loginForm?.addEventListener("submit", async (event) => {
       const params = new URLSearchParams(window.location.search);
       const next = params.get("next");
       const returnTo = next?.startsWith("/") ? new URL(next, window.location.origin) : null;
+      const staffHome = (url) => {
+        // Always open staff desks on Overview (never leftover Settings).
+        try {
+          const target = new URL(url, window.location.origin);
+          if (/AdminDashboard\.html|RouteAdminDashboard\.html|staff-route-desk\.html$/i.test(target.pathname)) {
+            target.hash = "overview";
+          }
+          return target.pathname + target.search + target.hash;
+        } catch {
+          return url;
+        }
+      };
       if (data.role !== "passenger") {
-        window.location.href = data.redirect;
+        window.location.href = staffHome(data.redirect);
       } else if (returnTo?.origin === window.location.origin) {
         window.location.href = returnTo.href;
       } else if (params.get("from") || params.get("to") || params.get("save")) {
@@ -87,7 +99,7 @@ loginForm?.addEventListener("submit", async (event) => {
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.textContent = "Log In";
+      submitBtn.textContent = "Login";
     }
   }
 });

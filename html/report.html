@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Report an issue — Biyahero</title>
-  <link rel="preconnect" href="https://fonts.cdnfonts.com" />
-  <link href="https://fonts.cdnfonts.com/css/mona-sans" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/shared.css" />
   <link rel="stylesheet" href="../css/commuter.css" />
   <link rel="stylesheet" href="../css/sm-shell.css" />
@@ -28,8 +29,8 @@
 
   <main class="report-page" id="main" tabindex="-1">
     <header class="report-hero">
-      <h1>Report an issue</h1>
-      <p>Flag incorrect stops, outdated fares, or temporary route changes in Metro Cebu. Every submission is reviewed before published routes change.</p>
+      <h1>Report an <span class="report-hero-accent">issue</span></h1>
+      <p>Flag incorrect stops, outdated fares, or temporary route changes in Metro Cebu.</p>
     </header>
 
     <div class="report-layout">
@@ -45,16 +46,15 @@
             </svg>
           </span>
           <div>
-            <h3>Sign in to submit a report</h3>
-            <p>Log in or sign up so staff can follow up and cut down on spam. Your draft will be here when you return.</p>
+            <h3>Login to submit a report</h3>
+            <p>Login so staff can follow up and cut down on spam. Your draft will be here when you return.</p>
             <div class="report-actions">
-              <a class="report-button report-primary" data-login href="login.html?next=%2Fhtml%2Freport.html">Log in</a>
-              <a class="report-button" data-signup href="commuter-signup.html?next=%2Fhtml%2Freport.html">Sign up</a>
-              <a class="report-button" href="plan-trip.html">Keep planning as Guest <span aria-hidden="true">→</span></a>
+              <a class="report-button guest-login-btn" data-login href="login.html?next=%2Fhtml%2Freport.html">Login</a>
+              <a class="report-button guest-plan-link" href="plan-trip.html">Keep planning as Guest <span aria-hidden="true">→</span></a>
             </div>
           </div>
         </div>
-        <p id="staff-report-notice" class="report-message" hidden>Log in as a passenger to send a report. Staff can review reports in the route desk.</p>
+        <p id="staff-report-notice" class="report-message" hidden>Login as a passenger to send a report. Staff can review reports in the route desk.</p>
 
         <form id="report-form">
           <fieldset>
@@ -129,8 +129,8 @@
           </div>
           <div class="report-actions report-form-actions">
             <button type="button" class="report-button" id="clear-draft">Clear draft</button>
-            <a class="report-button report-primary report-gate-submit" data-login id="guest-submit"
-              href="login.html?next=%2Fhtml%2Freport.html">Log in to submit report <span aria-hidden="true">→</span></a>
+            <a class="report-button guest-login-btn report-gate-submit" data-login id="guest-submit"
+              href="login.html?next=%2Fhtml%2Freport.html">Login to submit report</a>
             <button type="submit" class="report-button report-primary" id="submit-report" hidden>Send report <span aria-hidden="true">→</span></button>
           </div>
         </form>
@@ -138,32 +138,13 @@
       </section>
 
       <aside class="report-sidebar">
-        <section class="report-card" aria-labelledby="verify-title">
-          <h2 id="verify-title">How reports are verified</h2>
-          <p>Staff check passenger reports before making changes to published routes.</p>
-          <ol class="report-steps" role="list">
-            <li>
-              <span class="report-step-number" aria-hidden="true">1</span>
-              <div><h3>Passenger report</h3><p>Your report gets a tracking ID and starts as <em>Pending review</em>.</p></div>
-            </li>
-            <li>
-              <span class="report-step-number" aria-hidden="true">2</span>
-              <div><h3>Administrator review and verification</h3><p>Route staff check sources such as CCTO advisories, LTFRB fare tables, or what they see on the route.</p></div>
-            </li>
-            <li>
-              <span class="report-step-number" aria-hidden="true">3</span>
-              <div><h3>Approval and route update</h3><p>Once staff publish a verified change, it can appear on Plan a Trip or Route Updates.</p></div>
-            </li>
-          </ol>
-        </section>
-
         <section class="report-card" aria-labelledby="my-reports-title">
           <div class="report-card-heading">
             <h2 id="my-reports-title">My reports</h2>
             <span class="report-badge" id="reports-gate-badge">Sign in required</span>
             <button type="button" class="report-chip" id="refresh-reports" hidden>Refresh</button>
           </div>
-          <p class="report-empty" id="reports-status" role="status">Log in or create an account to submit reports and track their review status here.</p>
+          <p class="report-empty" id="reports-status" role="status">Login to submit reports and track their review status here.</p>
           <div id="my-reports-list" class="report-history"></div>
         </section>
       </aside>

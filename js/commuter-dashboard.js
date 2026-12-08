@@ -124,12 +124,47 @@
     }
   }
 
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function cebuanoGreeting(name) {
+    const hour = Number(new Intl.DateTimeFormat("en-PH", {
+      hour: "numeric", hour12: false, timeZone,
+    }).format(new Date()));
+    const accent = (mark) =>
+      `<span class="user-name-accent">${escapeHtml(name)}${mark}</span>`;
+    const greetings = [
+      () => `Asa man ka ron, ${accent("?")}`,
+      () => `Kumusta, ${accent("?")}`,
+      () => `Uy, ${accent("!")}`,
+      () => `Laag ta, ${accent("!")}`,
+      () => `Laagerns, ${accent("!")}`,
+      () => `Unsa'y balita, ${accent("?")}`,
+      () => `Maayong adlaw, ${accent("!")}`,
+      () => hour < 12
+        ? `Maayong buntag, ${accent("!")}`
+        : hour < 18
+          ? `Maayong hapon, ${accent("!")}`
+          : `Maayong gabii, ${accent("!")}`,
+      () => `Padayon, ${accent("!")}`,
+      () => `Ready na ta, ${accent("?")}`,
+    ];
+    // Pick a fresh greeting whenever the dashboard opens after log in / visit.
+    return greetings[Math.floor(Math.random() * greetings.length)]();
+  }
+
   tripsRetry.addEventListener("click", loadTrips);
   updatesRetry.addEventListener("click", loadUpdates);
   loadUpdates();
   window.biyaheroSessionReady.then((user) => {
     if (user?.role === "passenger") {
-      document.querySelector("#dashboard-greeting").textContent = "Good day, " + user.fullname.trim().split(/\s+/)[0];
+      const firstName = user.fullname.trim().split(/\s+/)[0] || "amigo";
+      document.querySelector("#dashboard-greeting").innerHTML = cebuanoGreeting(firstName);
     }
     loadTrips();
   });

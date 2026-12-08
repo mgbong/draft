@@ -7,16 +7,16 @@
       <details class="commuter-navigation" open>
         <summary class="report-button">Menu</summary>
         <nav class="site-nav-links landing-nav-links" aria-label="Main navigation">
-          <a href="routes.html"{% if commuter_page == "routes.html" %} aria-current="page"{% endif %}>Routes</a>
+          <a href="CommuterDashboard.html"{% if commuter_page == "CommuterDashboard.html" %} aria-current="page"{% endif %}>Home</a>
+          <a href="commuter-plan-trip.html"{% if commuter_planner %} aria-current="page"{% endif %}>Plan a trip</a>
           <a href="commuter-fares.html"{% if commuter_page == "fare-guide.html" %} aria-current="page"{% endif %}>Fares</a>
           <a href="updates.html"{% if commuter_page == "updates.html" %} aria-current="page"{% endif %}>Updates</a>
-          <a href="CommuterDashboard.html#report-issue">Report an issue</a>
+          <a href="report.html"{% if commuter_page == "report.html" %} aria-current="page"{% endif %}>Report an issue</a>
         </nav>
       </details>
       <div class="landing-nav-actions">
-        <a class="report-button" href="CommuterDashboard.html"{% if commuter_page == "CommuterDashboard.html" %} aria-current="page"{% endif %}>Home</a>
         <details class="commuter-account">
-          <summary class="report-button"><span class="user-avatar" aria-hidden="true">{{ commuter_user.initials }}</span><span class="user-name">{{ commuter_user.fullname }}</span></summary>
+          <summary class="report-button"><span class="user-avatar{% if commuter_user.avatar_url %} has-photo{% endif %}" aria-hidden="true">{% if commuter_user.avatar_url %}<img src="{{ commuter_user.avatar_url }}" alt="">{% else %}{{ commuter_user.initials }}{% endif %}</span><span class="user-name">{{ commuter_user.fullname }}</span></summary>
           <nav class="commuter-account-links report-card" aria-label="Account">
             <a class="report-button" href="CommuterDashboard.html">Dashboard</a>
             <a class="report-button" href="commuter-profile.html">Profile</a>

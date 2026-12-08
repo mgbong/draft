@@ -22,6 +22,7 @@ html:has(.report-body) { min-width: 0; scroll-behavior: auto; }
 
 .report-hero { margin-bottom: clamp(24px, 2.4vw, 44px); }
 .report-hero h1 { font-size: clamp(2.25rem, 3.5vw, 4rem); font-weight: 800; letter-spacing: -.045em; }
+.report-hero-accent { color: #F97316; }
 .report-hero p { max-width: 41em; margin-top: .6em; font-size: 1.13em; }
 
 .report-layout,
@@ -61,6 +62,24 @@ html:has(.report-body) { min-width: 0; scroll-behavior: auto; }
 .report-gate h3 { font-size: 1.14em; }
 .report-gate p, .report-steps p { margin-top: .2em; }
 .report-gate .report-actions { margin-top: .9em; }
+
+/* Keep planning as Guest — orange pill, white text. */
+.report-page .report-gate .guest-plan-link,
+.report-page .report-gate a.guest-plan-link {
+  border: 0;
+  border-radius: 9999px;
+  color: #FFFFFF;
+  background: #F97316;
+  box-shadow: none;
+  text-decoration: none;
+}
+
+.report-page .report-gate .guest-plan-link:hover,
+.report-page .report-gate a.guest-plan-link:hover {
+  color: #FFFFFF;
+  background: #EA580C;
+  text-decoration: none;
+}
 
 .report-lock,
 .report-step-number {

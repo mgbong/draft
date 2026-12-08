@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Log In — Biyahero</title>
-  <link rel="preconnect" href="https://fonts.cdnfonts.com" />
-  <link href="https://fonts.cdnfonts.com/css/mona-sans" rel="stylesheet" />
+  <title>Login — Biyahero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
   <link rel="stylesheet" href="../css/login.css" />
   <link rel="stylesheet" href="../css/biyahero-theme.css" />
   <link rel="stylesheet" href="../css/biyahero-design.css" />
 </head>
 <body class="lg-body">
-  <a class="lg-skip" href="#login-panel">Skip to log in</a>
+  <a class="lg-skip" href="#login-panel">Skip to login</a>
 
   <header class="lg-header site-nav">
     <a class="lg-brand" href="/" aria-label="Biyahero home">
@@ -20,14 +21,15 @@
       Biyahero
     </a>
     <nav class="site-nav-links" aria-label="Main navigation">
-        <a href="dashboard.html">Home</a>
+        <a href="/">Home</a>
         <a href="plan-trip.html">Plan a Trip</a>
-        <a href="routes.html">Routes</a>
         <a href="fare-guide.html">Fares</a>
         <a href="updates.html">Updates</a>
+        <a href="report.html">Report an issue</a>
       </nav>
-    <div class="site-nav-actions">
-      <a class="site-nav-action" href="commuter-signup.html">Sign up</a>
+    <div class="site-nav-actions auth-header-actions">
+      <a class="auth-header-login" href="commuter-signup.html">Sign up</a>
+      <a class="auth-header-plan" href="plan-trip.html">Plan a Trip</a>
     </div>
   </header>
 
@@ -35,13 +37,13 @@
     <section class="lg-panel" id="login-panel" tabindex="-1" aria-labelledby="login-heading">
       <div class="lg-panel__inner">
         <div class="auth-intro">
-          <h1>Log in to Biyahero</h1>
+          <h1>Login to Biyahero</h1>
           <p>Use your account to send reports or manage your profile. You can plan trips and check fares as a guest.</p>
           <a class="lg-btn lg-btn--ghost" href="plan-trip.html">Continue as guest <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
         </div>
 
         <div class="lg-card">
-          <h2 class="lg-card__title" id="login-heading">Log in</h2>
+          <h2 class="lg-card__title" id="login-heading">Login</h2>
           <p class="lg-card__sub">Enter your email or username and password.</p>
 
           <form class="lg-form" id="login-form" action="/api/login" method="post" novalidate>
@@ -64,7 +66,7 @@
 
             <p class="lg-error" id="login-error" role="alert" aria-live="polite"></p>
 
-            <button type="submit" class="lg-btn lg-btn--orange lg-btn--full">Log in</button>
+            <button type="submit" class="lg-btn lg-btn--orange lg-btn--full">Login</button>
           </form>
 
           <p class="lg-card__foot">

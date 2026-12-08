@@ -6,6 +6,11 @@ from pathlib import Path
 
 TRIP_CITIES = ("City of Naga", "San Fernando", "Minglanilla", "Talisay City", "Cebu City", "Mandaue City")
 COVERAGE_ERROR = "Biyahero covers Naga to Mandaue only. Choose a stop within the service area."
+# Shown when Route Information Admin tries to save a pin outside the corridor.
+STOP_COVERAGE_ERROR = (
+    "Invalid pin. That spot is outside Biyahero’s coverage (Naga to Mandaue). "
+    "Move the pin inside the service area, then Save."
+)
 DATA = Path(__file__).resolve().parent.parent / "data"
 
 

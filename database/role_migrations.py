@@ -6,11 +6,30 @@ import sqlite3
 def apply_role_migrations(conn: sqlite3.Connection) -> None:
     with open(os.path.join(os.path.dirname(__file__), "role_system.sql"), encoding="utf-8") as source:
         conn.executescript(source.read())
-    if "username" not in {row[1] for row in conn.execute("PRAGMA table_info(users)")}:
+    user_columns = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
+    if "username" not in user_columns:
         conn.execute("ALTER TABLE users ADD COLUMN username TEXT COLLATE NOCASE")
-    if "session_epoch" not in {row[1] for row in conn.execute("PRAGMA table_info(users)")}:
+    if "session_epoch" not in user_columns:
         conn.execute("ALTER TABLE users ADD COLUMN session_epoch INTEGER NOT NULL DEFAULT 0")
+    if "last_login_at" not in user_columns:
+        conn.execute("ALTER TABLE users ADD COLUMN last_login_at TEXT")
+        # Existing active accounts stay Active until we know a real login stamp.
+        conn.execute("UPDATE users SET last_login_at=created_at WHERE is_active=1 AND last_login_at IS NULL")
+    # Refresh columns after possible ALTER above.
+    user_columns = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
+    if "account_status" not in user_columns:
+        conn.execute("ALTER TABLE users ADD COLUMN account_status TEXT NOT NULL DEFAULT 'approved'")
+        conn.execute("UPDATE users SET account_status='approved' WHERE is_active=1")
+        conn.execute("UPDATE users SET account_status='suspended' WHERE is_active=0")
+    # Refresh again after possible account_status alter.
+    user_columns = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
+    if "preferences_json" not in user_columns:
+        conn.execute("ALTER TABLE users ADD COLUMN preferences_json TEXT NOT NULL DEFAULT '{}'")
+    user_columns = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
+    if "avatar_path" not in user_columns:
+        conn.execute("ALTER TABLE users ADD COLUMN avatar_path TEXT")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_username ON users(username)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_users_account_status ON users(account_status)")
     # Preserve older commuter accounts and their password hashes.
     if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='commuters'").fetchone():
         conn.execute("""INSERT OR IGNORE INTO users(id, fullname, email, password_hash, contact, role, created_at, updated_at)
@@ -58,5 +77,6 @@ def apply_role_migrations(conn: sqlite3.Connection) -> None:
             VALUES (?,?,'distance',?,4,?,'2026-09-28','Unconfirmed proposal. Check the official LTFRB matrix before publishing.','pending','draft')""",
             [("ltfrb-proposed-2026-traditional", "jeepney", 14, 2),
              ("ltfrb-proposed-2026-modern", "modern_jeepney", 17, 2.4)])
-    conn.execute("INSERT OR IGNORE INTO system_settings(setting_key,setting_value) VALUES('saved_routes_enabled','false')")
+    from services.system_settings import seed_system_settings
+    seed_system_settings(conn)
     conn.commit()

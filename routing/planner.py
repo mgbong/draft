@@ -23,6 +23,7 @@ from typing import Any
 WALK_SPEED_M_PER_MIN = 75.0
 MAX_TRANSFERS_DEFAULT = 3
 MAX_WALK_TO_STOP_M = 900
+MAX_TRANSFER_WALK_M = 400
 MAX_TOTAL_WALK_M = 1800
 MAX_OPTIONS = 5
 
@@ -438,19 +439,49 @@ def filter_unreasonable(routes: list[dict]) -> list[dict]:
     return kept
 
 
+def _line_family(line: dict) -> str:
+    """One jeep/bus family (blocks riding both directions in the same trip)."""
+    return line.get("line_family") or line["code"]
+
+
+def _line_path_key(line: dict) -> str:
+    """Unique key per directed stop order (forward vs return)."""
+    return line.get("planner_key") or line["code"]
+
+
+def nearby_transfer_links(lines, max_walk_m: float = MAX_TRANSFER_WALK_M) -> dict[str, list[str]]:
+    """Allow a short walk between differently named stops when transferring."""
+    by_name = {}
+    for line in lines:
+        for stop in line.get("stop_objs") or []:
+            by_name[stop["name"]] = stop
+    names = list(by_name)
+    links = defaultdict(list)
+    for index, left_name in enumerate(names):
+        left = by_name[left_name]
+        for right_name in names[index + 1:]:
+            right = by_name[right_name]
+            distance = haversine_m(left["lat"], left["lng"], right["lat"], right["lng"])
+            if 0 < distance <= max_walk_m:
+                links[left_name].append(right_name)
+                links[right_name].append(left_name)
+    return links
+
+
 def transit_paths(lines, starts, ends, max_rides):
-    """Follow published stop order, transferring only at an identical catalog stop."""
+    """Follow published stop order; transfer at the same stop or a short walk away."""
     serving = defaultdict(list)
     for line in lines:
         for index, stop in enumerate(line["stop_objs"][:-1]):
             if stop["name"].casefold() in line.get("blocked_stops", ()):
                 continue
             serving[stop["name"]].append((line, index))
+    walk_links = nearby_transfer_links(lines)
 
     def visit(name, path, used_lines, visited):
         for line, board_index in serving[name]:
-            code = line["code"]
-            if code in used_lines:
+            family = _line_family(line)
+            if family in used_lines:
                 continue
             stops = line["stop_objs"]
             passed = set()
@@ -462,8 +493,21 @@ def transit_paths(lines, starts, ends, max_rides):
                 next_path = (*path, (line, board_index, drop_index))
                 if drop in ends:
                     yield next_path
-                if len(next_path) < max_rides and serving[drop]:
-                    yield from visit(drop, next_path, used_lines | {code}, visited | passed)
+                if len(next_path) >= max_rides:
+                    continue
+                next_used = used_lines | {family}
+                next_visited = visited | passed
+                if serving[drop]:
+                    yield from visit(drop, next_path, next_used, next_visited)
+                for neighbor in walk_links.get(drop, ()):
+                    if neighbor in next_visited or not serving[neighbor]:
+                        continue
+                    yield from visit(
+                        neighbor,
+                        next_path,
+                        next_used,
+                        next_visited | {neighbor},
+                    )
 
     for name in starts:
         yield from visit(name, (), set(), {name})
@@ -487,7 +531,9 @@ def build_journey(origin, destination, path, passenger):
             transfers.append(transfer)
         legs.append(ride)
     legs.append(make_walk_leg(rides[-1]["dropoff"], destination, "alight_to_destination"))
-    journey_id = "|".join(f"{line['code']}:{start}-{end}" for line, start, end in path)
+    journey_id = "|".join(
+        f"{_line_path_key(line)}:{start}-{end}" for line, start, end in path
+    )
     return assemble_route(journey_id, origin, destination, legs, transfers, ["transfer" if transfers else "direct"])
 
 

@@ -6,6 +6,7 @@ and from the Route Information database (with active reroutes applied).
 from __future__ import annotations
 
 import json
+from copy import deepcopy
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -99,12 +100,19 @@ def lines_for_planner(conn, *, verified_fares_only=False) -> list[dict]:
         verification = "Pending verification"
         if confirmed:
             verification = "Potentially outdated" if ri._stale(row["last_reviewed_at"] or row["verified_at"]) else "Verified"
+        stop_names = detour or [stop["name"] for stop in stops]
+        direction = (row["direction"] or "bidirectional").strip().casefold()
+        if direction not in {"bidirectional", "loop", "one_way"}:
+            direction = "bidirectional"
         line = {
             "code": code,
             "name": row["name"],
             "mode": row["mode"],
             "operator_name": row["operator_name"],
-            "stops": detour or [stop["name"] for stop in stops],
+            "stops": stop_names,
+            "direction": direction,
+            "line_family": code,
+            "planner_key": code,
             "blocked_stops": blocked_stops,
             "frequency_min": row["frequency_min"] if row["created_by_role"] != "system" else None,
             "verification": verification,
@@ -129,24 +137,63 @@ def lines_for_planner(conn, *, verified_fares_only=False) -> list[dict]:
                 if rule["mode"] == row["mode"] and rule["line_code"] in (None, code)
             ]
         lines.append(line)
+        # Bidirectional published lines run both ways; expose the return stop order too.
+        if direction == "bidirectional" and len(stop_names) >= 2:
+            reverse = deepcopy(line)
+            reverse["stops"] = list(reversed(stop_names))
+            reverse["planner_key"] = f"{code}::return"
+            reverse["surveyed_shape"] = None
+            reverse.pop("shape_stop_indices", None)
+            if reverse.get("verification_record"):
+                reverse["verification_record"] = dict(reverse["verification_record"])
+            lines.append(reverse)
     return lines
 
 
 def locations_for_search(conn) -> list[dict]:
+    """
+    Places for Plan Trip / Fare Guide pickers.
+    Only stops on published (active) routes. No route/jeepney codes.
+    Deduped by name + city so dropdowns stay clean.
+    """
     rows = conn.execute(
-        "SELECT name, lat, lng, city, barangay FROM ri_stops ORDER BY name"
+        """SELECT s.name, s.lat, s.lng, s.city, s.barangay, s.landmark
+           FROM ri_stops s
+           JOIN ri_route_stops rs ON rs.stop_id = s.id
+           JOIN ri_routes r ON r.id = rs.route_id
+           WHERE r.status = 'published'
+             AND (r.effective_date IS NULL OR r.effective_date <= date('now','+8 hours'))
+           ORDER BY s.city, s.name, s.id"""
     ).fetchall()
-    if rows:
-        kinds = {place["name"]: place.get("type", "stop") for place in file_locations()}
-        return [
-            {
-                "name": r["name"],
-                "type": kinds.get(r["name"], "stop"),
-                "city": r["city"],
-                "barangay": r["barangay"],
-                "lat": r["lat"],
-                "lng": r["lng"],
-            }
-            for r in rows
-        ]
-    return file_locations()
+    if not rows:
+        # Fallback: any stops, still without route codes
+        rows = conn.execute(
+            "SELECT name, lat, lng, city, barangay, landmark FROM ri_stops ORDER BY city, name"
+        ).fetchall()
+    if not rows:
+        return file_locations()
+
+    kinds = {place["name"]: place.get("type", "stop") for place in file_locations()}
+    seen = set()
+    out = []
+    for r in rows:
+        name = (r["name"] or "").strip()
+        if not name:
+            continue
+        city = (r["city"] or "").strip()
+        key = (name.casefold(), city.casefold())
+        if key in seen:
+            continue
+        seen.add(key)
+        place_type = kinds.get(name, "stop")
+        if r["landmark"] and place_type == "stop":
+            place_type = "landmark"
+        out.append({
+            "name": name,
+            "type": place_type,
+            "city": city or None,
+            "barangay": r["barangay"],
+            "lat": r["lat"],
+            "lng": r["lng"],
+        })
+    return out

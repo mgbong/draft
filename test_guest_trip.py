@@ -56,7 +56,8 @@ class GuestTripTest(unittest.TestCase):
     def test_guest_fares_and_live_service_notices(self):
         routes = self.search().get_json()["routes"]
         self.assertTrue(routes)
-        self.assertTrue(all(route["summary"]["fare_php"] is None for route in routes))
+        # Active seeded fare rules make guest estimates numeric (still labeled estimates).
+        self.assertTrue(all(isinstance(route["summary"]["fare_php"], (int, float)) for route in routes))
         self.assertTrue(all(route["verification"] == "Pending verification" for route in routes))
         ride = next(leg for leg in routes[0]["legs"] if leg["type"] == "transit")
         self.assertTrue(ride["geometry"]["approximate"])
@@ -65,10 +66,11 @@ class GuestTripTest(unittest.TestCase):
             for route in routes for leg in route["legs"] if leg["type"] == "transit"
         ))
 
+        self.db.execute("UPDATE ri_fare_rules SET rule_status='draft' WHERE mode='jeepney'")
         self.db.execute("""
             INSERT INTO ri_fare_rules
-                (id, mode, model, fixed_fare, effective_from, source, verified_at)
-            VALUES ('test-flat', 'jeepney', 'fixed', 17, '2000-01-01', 'test fixture', '2000-01-01')
+                (id, mode, model, fixed_fare, effective_from, source, verified_at, rule_status)
+            VALUES ('test-flat', 'jeepney', 'fixed', 17, '2000-01-01', 'test fixture', '2000-01-01', 'active')
         """)
         self.db.commit()
         self.assertEqual(self.search().get_json()["routes"][0]["summary"]["fare_php"], 17)

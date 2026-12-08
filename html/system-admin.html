@@ -2,46 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="refresh" content="0;url=/html/AdminDashboard.html" />
   <title>System Admin | Biyahero</title>
-  <link rel="stylesheet" href="../css/shared.css" />
-  <link rel="stylesheet" href="../css/commuter.css" />
-  <link rel="stylesheet" href="../css/sm-shell.css" />
-  <link rel="stylesheet" href="../css/route-info.css" />
-  <link rel="stylesheet" href="../css/biyahero-theme.css" />
-  <link rel="stylesheet" href="../css/biyahero-design.css" />
+  <script>location.replace("/html/AdminDashboard.html");</script>
 </head>
-<body class="sm-body">
-  <a class="sm-skip" href="#main">Skip to content</a>
-  <div class="sm-page" id="app-shell">
-    <header class="sm-header site-nav">
-      <a class="sm-logo" href="/"><span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span><span>Biyahero Admin</span></a>
-      <nav class="sm-pillnav site-nav-links" aria-label="Admin menu">
-        <a href="system-admin.html" class="sm-pillnav__item is-active" aria-current="page">System</a>
-        <a href="staff-route-desk.html" class="sm-pillnav__item">Route desk</a>
-      </nav>
-      <div class="site-nav-actions"><a class="site-nav-action" href="dashboard.html">Home</a><button class="site-nav-action btn-logout">Log out</button></div>
-    </header>
-    <main class="sm-main" id="main" tabindex="-1">
-      <section class="sm-page-hero"><div class="sm-page-hero__copy"><h1 class="sm-page-hero__title">System admin</h1><p class="sm-page-hero__sub">Manage accounts, access, settings, and the change history.</p></div></section>
-      <div class="page-body ri-body">
-        <p id="admin-status" role="status">Checking access…</p>
-        <div class="staff-grid" id="admin-grid" hidden>
-          <section class="staff-panel"><h2>Accounts</h2><p class="staff-hint">Choose a role and account access. Keep one active system admin.</p><div id="admin-users">Loading…</div></section>
-          <section class="staff-panel"><h2>System setting</h2><form id="setting-form"><label>Setting name<input id="setting-key" maxlength="80" required></label><label>Value<input id="setting-value" maxlength="500" required></label><button class="sm-btn sm-btn--orange">Save setting</button></form><p id="setting-status" role="status"></p><div id="settings-list"></div></section>
-          <section class="staff-panel"><h2>Audit history</h2>
-            <label>Record type<input id="audit-entity" placeholder="user, report, fare_rule"></label>
-            <label>Action<input id="audit-action" placeholder="role_change, report_review"></label>
-            <label>Actor ID<input id="audit-actor" type="number" min="1"></label>
-            <label>From<input id="audit-from" type="date"></label>
-            <label>To<input id="audit-to" type="date"></label>
-            <button class="trip-mini-btn" id="audit-reload">Refresh</button><div id="audit-list"></div>
-          </section>
-        </div>
-      </div>
-    </main>
-  </div>
-  <script src="../js/user.js"></script>
-  <script src="../js/system-admin.js"></script>
+<body>
+  <p>Opening the system admin dashboard… <a href="/html/AdminDashboard.html">Continue</a></p>
 </body>
 </html>

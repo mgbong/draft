@@ -23,7 +23,7 @@
   --color-alert: #b42318;
   --color-alert-bg: #fdeceb;
 
-  --font-family-primary: "Mona Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-family-primary: "Plus Jakarta Sans", "Mona Sans", system-ui, -apple-system, sans-serif;
   --font-size-xs: 9px;
   --font-size-sm: 11px;
   --font-size-md: 12px;
@@ -128,7 +128,11 @@
 }
 
 .sm-logo {
-  flex: 0 0 auto;
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
   font-size: var(--font-size-4xl);
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -151,8 +155,9 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  flex: 1 1 280px;
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
   padding: var(--space-2);
   background: #ffffff;
   border-radius: var(--radius-pill);
@@ -204,8 +209,9 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-3);
-  flex: 0 1 auto;
-  margin-left: auto;
+  flex: 1 1 0;
+  min-width: 0;
+  margin-left: 0;
 }
 
 .sm-user {
@@ -237,7 +243,7 @@
 .sm-body .user-name {
   font-size: var(--font-size-md);
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: #F97316;
 }
 
 .sm-iconbtn {
@@ -505,8 +511,6 @@
 
 .sm-body .route-card,
 .sm-body .status-card,
-.sm-body .fare-card,
-.sm-body .fare-total-card,
 .sm-body .profile-edit-card {
   background: var(--color-page) !important;
   border: 1px solid rgba(13, 12, 34, 0.06) !important;

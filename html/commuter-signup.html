@@ -7,9 +7,7 @@
   <title>Commuter Sign Up — Biyahero</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
   <link rel="stylesheet" href="../css/signup.css" />
   <link rel="stylesheet" href="../css/commutersignup.css" />
@@ -30,13 +28,16 @@
       </a>
 
       <nav class="site-nav-links" aria-label="Main navigation">
-        <a href="dashboard.html">Home</a>
+        <a href="/">Home</a>
         <a href="plan-trip.html">Plan a Trip</a>
-        <a href="routes.html">Routes</a>
         <a href="fare-guide.html">Fares</a>
         <a href="updates.html">Updates</a>
+        <a href="report.html">Report an issue</a>
       </nav>
-      <div class="site-nav-actions"><a class="site-nav-action" href="signup.html">Sign Up</a></div>
+      <div class="site-nav-actions auth-header-actions">
+        <a class="auth-header-login" href="login.html">Login</a>
+        <a class="auth-header-plan" href="plan-trip.html">Plan a Trip</a>
+      </div>
     </div>
   </header>
 
@@ -76,7 +77,7 @@
 
       <div class="auth-card auth-form-card">
         <h2 class="auth-card__title">Commuter Sign Up</h2>
-        <p class="auth-card__sub">Enter your details to try the signup demo.</p>
+        <p class="auth-card__sub">Enter your details to create your account.</p>
 
         <form id="commuter-form" class="commuter-form" data-signup-form data-api="/api/commuter/signup" data-redirect="/html/login.html">
 
@@ -128,7 +129,7 @@
         <div class="auth-card__divider"></div>
 
         <p class="auth-card__footer">
-          Already have an account? <a href="login.html">Log in</a>
+          Already have an account? <a href="login.html">Login</a>
         </p>
       </div>
 

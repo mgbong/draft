@@ -2,22 +2,60 @@ html:has(.commuter-header) {
   scrollbar-gutter: stable;
 }
 
+/* Dashboard links / buttons stay clean — no underline on hover. */
+.commuter-dashboard a,
+.commuter-dashboard a:hover,
+.commuter-dashboard a:focus,
+.commuter-dashboard a:active,
+.commuter-dashboard button,
+.commuter-dashboard button:hover,
+.commuter-dashboard .brand,
+.commuter-dashboard .brand:hover,
+.commuter-dashboard .commuter-action,
+.commuter-dashboard .commuter-action:hover,
+.commuter-dashboard .report-button,
+.commuter-dashboard .report-button:hover,
+.commuter-dashboard .landing-plan,
+.commuter-dashboard .landing-plan:hover,
+.commuter-dashboard .landing-find,
+.commuter-dashboard .landing-find:hover,
+.commuter-dashboard .site-nav-action,
+.commuter-dashboard .site-nav-action:hover {
+  text-decoration: none;
+}
+
 .commuter-header {
   font-family: var(--site-font);
   font-size: 1rem;
   line-height: 1.5;
 }
 
-.commuter-dashboard .commuter-header .landing-nav-actions {
-  flex: 0 1 auto;
-  flex-wrap: wrap;
+.commuter-dashboard .commuter-header .brand {
+  flex: 1 1 0;
+  min-width: 0;
   justify-content: flex-start;
+}
+
+.commuter-dashboard .commuter-header .landing-nav-actions {
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   min-width: 0;
 }
 
 .commuter-navigation {
-  flex: 1 1 390px;
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
+  max-width: 100%;
+}
+
+.commuter-navigation:not(.is-collapsible) > .landing-nav-links {
+  flex: 0 1 auto;
+  justify-content: center;
 }
 
 .commuter-navigation:not(.is-collapsible) > summary {
@@ -28,8 +66,7 @@ html:has(.commuter-header) {
   flex: 0 1 auto;
 }
 
-.commuter-navigation.is-collapsible .landing-nav-links,
-.commuter-account-links {
+.commuter-navigation.is-collapsible .landing-nav-links {
   position: absolute;
   top: 100%;
   right: 0;
@@ -44,39 +81,81 @@ html:has(.commuter-header) {
 
 .commuter-account {
   position: relative;
+  flex: 0 0 auto;
+  width: fit-content;
+  max-width: min(14rem, 100%);
   min-width: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
 }
 
 .commuter-header .commuter-navigation.is-collapsible .landing-nav-links {
   justify-content: flex-start;
 }
 
-.commuter-header .commuter-account > summary {
-  display: flex;
+.commuter-header .commuter-account > summary,
+.commuter-header .commuter-account > summary.report-button {
+  display: inline-flex;
+  flex: 0 0 auto;
   flex-wrap: nowrap;
+  align-items: center;
   justify-content: flex-start;
-  width: 10.5rem;
-  padding-inline: 12px;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  text-align: left;
 }
 
 .commuter-header .user-name {
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: 9.5rem;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  overflow-wrap: normal;
+  color: #F97316;
+}
+
+.commuter-dashboard .user-name-accent,
+.commuter-content .user-name-accent {
+  color: #F97316;
 }
 
 .commuter-account-links {
-  right: auto;
-  z-index: 1;
-  min-width: 100%;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: auto;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: max-content;
+  min-width: 11.5rem;
+  max-width: min(16rem, 90vw);
+  padding: 12px;
+  border: 1px solid var(--biyahero-border-control);
   border-radius: 16px;
+  background: var(--biyahero-surface-base);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .35);
 }
 
 .commuter-account-links > * {
-  flex: 1 0 100%;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 9999px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  text-align: left;
 }
 
 .commuter-dashboard summary.report-button {
@@ -91,13 +170,37 @@ html:has(.commuter-header) {
 
 .commuter-dashboard .user-avatar {
   display: inline-flex;
+  flex: 0 0 28px;
   align-items: center;
   justify-content: center;
-  flex: 0 0 24px;
-  min-height: 24px;
-  border-radius: 9999px;
-  background: var(--biyahero-accent-soft);
-  color: var(--biyahero-focus);
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  max-width: 28px;
+  max-height: 28px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: var(--biyahero-accent);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  overflow: hidden;
+}
+
+.commuter-dashboard .user-avatar.has-photo {
+  background: transparent;
+  padding: 0;
+}
+
+.commuter-dashboard .user-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 .commuter-content {
@@ -415,12 +518,15 @@ html:has(.commuter-header) {
 }
 
 .admin-dashboard .admin-sections .staff-grid {
-  flex-wrap: nowrap;
+  display: flex;
+  flex-wrap: wrap;
   gap: 24px;
 }
 
 .admin-dashboard .staff-panel {
-  flex: none;
+  flex: 1 1 280px;
+  min-width: 0;
+  max-width: 100%;
   padding: clamp(16px, 2vw, 24px);
   border-radius: 16px;
 }

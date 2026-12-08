@@ -30,6 +30,13 @@ STALE_DAYS = 90
 VALID_ADVISORY_TYPES = {
     "road_closure", "service_suspension", "delay",
     "reduced_frequency", "weather", "special_event",
+    "system_notice",
+}
+# System Admin Live updates: city / Biyahero broadcasts (not route ops).
+SYSTEM_LIVE_UPDATE_TYPES = {"system_notice", "weather", "special_event"}
+# Route Information Admin: line-level service interruptions (plus verified reroutes).
+ROUTE_OPS_ADVISORY_TYPES = {
+    "road_closure", "service_suspension", "delay", "reduced_frequency",
 }
 VALID_SEVERITIES = {"info", "warning", "critical"}
 
@@ -63,6 +70,11 @@ SOURCE_DIRECTORY = {
         "trust": "verified",
         "blurb": "Checked and published by Biyahero staff",
     },
+    "system": {
+        "label": "Biyahero system notice",
+        "trust": "verified",
+        "blurb": "City-wide or app notice from a system administrator",
+    },
     "community": {
         "label": "Community report",
         "trust": "advisory",
@@ -71,7 +83,7 @@ SOURCE_DIRECTORY = {
 }
 
 # Advisory types that describe general road/traffic conditions
-TRAFFIC_ADVISORY_TYPES = {"road_closure", "delay", "weather", "special_event"}
+TRAFFIC_ADVISORY_TYPES = {"road_closure", "delay", "weather", "special_event", "system_notice"}
 # Advisory types that describe service-level changes
 SERVICE_ADVISORY_TYPES = {"service_suspension", "reduced_frequency"}
 
@@ -94,6 +106,11 @@ def is_staff(user: dict | None) -> bool:
     """Route admins, plus system admins with explicit route access."""
     return bool(user and (user.get("role") == "route_admin" or
                           (user.get("role") == "system_admin" and user.get("can_manage_routes"))))
+
+
+def can_manage_live_updates(user: dict | None) -> bool:
+    """Route admins and all system admins may post Updates-page advisories."""
+    return bool(user and user.get("role") in ("route_admin", "system_admin"))
 
 
 def is_admin(user: dict | None) -> bool:
@@ -148,9 +165,19 @@ def updates_meta() -> dict:
 # ---------------------------------------------------------------------------
 
 def clear_demo_content(conn) -> None:
-    """Remove system-seeded demo advisories/reroutes."""
-    conn.execute("DELETE FROM ri_advisories WHERE created_by_role='system' OR created_by_name='Seed'")
-    conn.execute("DELETE FROM ri_reroutes   WHERE created_by_role='system' OR created_by_name='Seed'")
+    """Remove system-seeded and placeholder demo advisories/reroutes."""
+    conn.execute(
+        """DELETE FROM ri_advisories
+           WHERE created_by_role='system'
+              OR created_by_name='Seed'
+              OR lower(title) LIKE '%demo%'"""
+    )
+    conn.execute(
+        """DELETE FROM ri_reroutes
+           WHERE created_by_role='system'
+              OR created_by_name='Seed'
+              OR lower(title) LIKE '%demo%'"""
+    )
     conn.commit()
 
 
@@ -572,15 +599,42 @@ def create_reroute(conn, data: dict, user: dict) -> tuple[dict | None, str | Non
 
 
 def create_advisory(conn, data: dict, user: dict) -> tuple[dict | None, str | None]:
-    """Staff posts a traffic advisory or service suspension notice."""
-    if data.get("advisory_type") not in VALID_ADVISORY_TYPES:
+    """Staff posts a traffic advisory, service notice, or system broadcast."""
+    advisory_type = data.get("advisory_type")
+    if advisory_type not in VALID_ADVISORY_TYPES:
         return None, f"Invalid advisory type. Choose from: {', '.join(sorted(VALID_ADVISORY_TYPES))}"
     if data.get("severity") not in VALID_SEVERITIES:
         return None, f"Invalid severity. Choose from: {', '.join(sorted(VALID_SEVERITIES))}"
     if not (data.get("title") and data.get("description") and data.get("starts_at")):
         return None, "Title, description, and start time are required."
 
-    status = data.get("status", "published" if is_admin(user) else "draft")
+    scope = (data.get("scope") or "").strip().lower()
+    if not scope:
+        # Infer: System Admin Live updates vs Route Information desk.
+        if data.get("source_label") == "system" or (
+            user.get("role") == "system_admin" and advisory_type in SYSTEM_LIVE_UPDATE_TYPES and not is_staff(user)
+        ):
+            scope = "system"
+        else:
+            scope = "route_ops"
+
+    if scope == "system":
+        if user.get("role") != "system_admin":
+            return None, "Only a system administrator can post system Live updates."
+        if advisory_type not in SYSTEM_LIVE_UPDATE_TYPES:
+            return None, "System Live updates use System notice, Weather, or Special event only."
+        is_system_scope = True
+    elif scope == "route_ops":
+        if not is_staff(user) and user.get("role") != "system_admin":
+            return None, "Route staff access is needed for route service updates."
+        if advisory_type not in ROUTE_OPS_ADVISORY_TYPES:
+            return None, "Route desk updates use delay, road closure, suspension, or reduced frequency. City notices are posted by System Admin."
+        is_system_scope = False
+    else:
+        return None, "Choose a valid update scope."
+
+    # System admins and route admins publish live updates immediately by default.
+    status = data.get("status", "published" if can_manage_live_updates(user) else "draft")
     if status not in {"draft", "published"}:
         return None, "Choose Draft or Published."
     try:
@@ -590,7 +644,13 @@ def create_advisory(conn, data: dict, user: dict) -> tuple[dict | None, str | No
             raise ValueError
     except (AttributeError, TypeError, ValueError):
         return None, "Enter a start time and a later end time, with a time zone."
-    now    = utc_now()
+    now = utc_now()
+
+    # System broadcasts are city/app-wide — not tied to jeepney codes.
+    route_codes = "" if is_system_scope else str(data.get("affected_route_codes") or "")[:200]
+    source_label = "system" if is_system_scope else (data.get("source_label") or "admin")
+    if source_label not in SOURCE_DIRECTORY:
+        source_label = "system" if is_system_scope else "admin"
 
     cur = conn.execute(
         """INSERT INTO ri_advisories (
@@ -602,28 +662,30 @@ def create_advisory(conn, data: dict, user: dict) -> tuple[dict | None, str | No
             created_by_role, created_by_id, created_by_name
         ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (
-            data["advisory_type"], data["severity"],
+            advisory_type, data["severity"],
             data["title"].strip(), data["description"].strip(),
-            data.get("affected_route_codes", ""),
+            route_codes,
             data.get("affected_stops"),
             data["starts_at"], data.get("ends_at"),
             status,
-            data.get("source_label") or "operator",
+            source_label,
             data.get("source_url"),
             now, now,
             user.get("role"), user.get("id"), user.get("fullname"),
         ),
     )
     aid = cur.lastrowid
-    return {"id": aid, "status": status}, None
+    return {
+        "id": aid,
+        "status": status,
+        "title": data["title"].strip(),
+        "scope": "system" if is_system_scope else "route_ops",
+    }, None
 
 
 def review_entity(conn, entity_type: str, entity_id: int, approve: bool, user: dict, note: str = "",
                   *, expected_updated_at: str | None = None) -> tuple[bool, str]:
-    """Admin approves or rejects a draft reroute or advisory."""
-    if not is_admin(user):
-        return False, "Only admins can approve or reject."
-
+    """Approve or decline a draft route, advisory, or reroute."""
     table = {
         "route":    "ri_routes",
         "advisory": "ri_advisories",
@@ -631,6 +693,13 @@ def review_entity(conn, entity_type: str, entity_id: int, approve: bool, user: d
     }.get(entity_type)
     if not table:
         return False, "Unknown entity type."
+
+    # Routes stay with route staff; live updates can be decided by any system admin.
+    if entity_type == "route":
+        if not is_staff(user):
+            return False, "Route admin access is needed."
+    elif not (user and (user.get("role") == "system_admin" or is_staff(user))):
+        return False, "Admin access is needed to approve or decline updates."
 
     row = conn.execute(f"SELECT * FROM {table} WHERE id=?", (entity_id,)).fetchone()
     if not row:
@@ -640,13 +709,19 @@ def review_entity(conn, entity_type: str, entity_id: int, approve: bool, user: d
 
     now = utc_now()
     if approve:
-        if entity_type == "reroute" and not row["source_url"]:
-            return False, "Add a source link before publishing a route change."
         if entity_type == "route":
-            if user.get("role") != "system_admin" or not user.get("can_manage_routes"):
-                return False, "Admin route access is needed."
-            if not row["source_url"] or not _route_row(conn, row)["lgus"]:
-                return False, "Add a source link and at least two stops inside the service area."
+            # Source link optional. Active routes must expose Origin/Destination stops
+            # so Plan Trip and Fare Guide can list them.
+            from services.route_terminals import ensure_route_terminal_stops
+            linked = ensure_route_terminal_stops(conn, entity_id, force=False)
+            if len(linked) < 2:
+                linked = ensure_route_terminal_stops(conn, entity_id, force=True)
+            if len(linked) < 2:
+                return False, (
+                    "Add Origin and Destination that match known places, or create stops "
+                    "under Stops and paste at least two stop ids in Stop order before "
+                    "setting Active. Plan Trip and Fare Guide only show Active route stops."
+                )
             conn.execute(
                 """UPDATE ri_routes
                    SET status='published', confidence='verified', verified=1, verified_by=?,
@@ -661,15 +736,13 @@ def review_entity(conn, entity_type: str, entity_id: int, approve: bool, user: d
             )
         result = "approved"
     else:
-        if entity_type == "route" and (user.get("role") != "system_admin" or not user.get("can_manage_routes")):
-            return False, "Admin route access is needed."
         if not note.strip():
-            return False, "A reject reason is required."
+            return False, "Add a short decline reason."
         conn.execute(
             f"UPDATE {table} SET status='archived', updated_at=? WHERE id=?",
             (now, entity_id),
         )
-        result = "rejected"
+        result = "declined"
 
     return True, result
 

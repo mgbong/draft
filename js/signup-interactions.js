@@ -13,7 +13,7 @@ document.querySelectorAll("[data-signup-form]").forEach((form) => {
   const confirmation = form.querySelector('input[name="confirm"]');
   const feedback    = form.querySelector(".signup-feedback");
   const apiEndpoint = form.dataset.api;       // e.g. "/api/commuter/signup"
-  let redirectUrl = form.dataset.redirect;  // e.g. "/html/dashboard.html"
+  let redirectUrl = form.dataset.redirect;  // e.g. "/html/login.html"
   const returnTo = new URLSearchParams(window.location.search).get("next");
   if (redirectUrl === "/html/login.html" && /^\/html\/report\.html(?:\?|$)/.test(returnTo || "")) {
     redirectUrl += "?" + new URLSearchParams({ next: returnTo });
@@ -120,7 +120,7 @@ document.querySelectorAll("[data-signup-form]").forEach((form) => {
       }
       if (feedback) {
         feedback.textContent =
-          "Thanks! This signup demo does not create an account or send/store your information.";
+          "Thanks! Your signup form was checked, but the save link is missing. Please try again later.";
       }
       return;
     }

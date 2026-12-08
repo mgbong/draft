@@ -39,11 +39,11 @@ CATEGORIES = {
 
 # Report statuses follow the reviewed route_admin workflow.
 TRANSITIONS = {
-    "pending":         {"under_review", "rejected"},
-    "under_review":    {"approved", "rejected", "resolved"},
-    "approved":        {"resolved"},
-    "rejected":        set(),
-    "resolved":        set(),
+    "pending":         {"under_review", "approved", "rejected"},
+    "under_review":    {"pending", "approved", "rejected", "resolved"},
+    "approved":        {"pending", "under_review", "resolved", "rejected"},
+    "rejected":        {"pending", "under_review"},
+    "resolved":        {"pending", "under_review"},
 }
 
 DAILY_LIMIT     = 5
@@ -332,11 +332,14 @@ def transition(
         return None, "Staff login required to change report status."
 
     current = row["review_stage"] or row["status"]
+    # Same status is a no-op so the desk can re-save notes without bouncing.
+    if to_status == row["status"] and to_status != "needs_more_info":
+        return {"id": report_id, "status": to_status}, None
     allowed = TRANSITIONS.get(row["status"], set())
     if to_status == "needs_more_info":
         allowed = {"needs_more_info"} if current in {"pending", "under_review"} else set()
     elif current == "needs_more_info":
-        allowed = {"under_review", "approved", "rejected"}
+        allowed = {"pending", "under_review", "approved", "rejected"}
     if to_status not in allowed:
         return None, f"Cannot move from '{row['status']}' to '{to_status}'."
 

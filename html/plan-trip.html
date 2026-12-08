@@ -7,8 +7,9 @@
   <meta name="theme-color" content="#0B1120">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Plan a trip | Biyahero</title>
-  <link rel="preconnect" href="https://fonts.cdnfonts.com">
-  <link href="https://fonts.cdnfonts.com/css/mona-sans" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css">
   <link rel="stylesheet" href="../css/shared.css">
   <link rel="stylesheet" href="../css/commuter.css">
@@ -16,13 +17,13 @@
   <link rel="stylesheet" href="../css/route-search.css">
   <link rel="stylesheet" href="../css/sm-shell.css">
   <link rel="stylesheet" href="../css/biyahero-theme.css">
-  <link rel="stylesheet" href="../css/plan-trip-page.css">
   <link rel="stylesheet" href="../css/biyahero-design.css">
   <link rel="stylesheet" href="../css/index.css">
   {% if commuter_planner %}
   <link rel="stylesheet" href="../css/report-page.css">
   <link rel="stylesheet" href="../css/commuter-dashboard.css">
   {% endif %}
+  <link rel="stylesheet" href="../css/plan-trip-page.css?v=layout-fix-31">
 </head>
 
 <body class="sm-body trip-plan-body{% if commuter_planner %} commuter-dashboard{% endif %}">
@@ -35,15 +36,16 @@
   {% endif %}
 
   <main class="sm-main trip-main" id="main" tabindex="-1">
-    <section class="trip-intro" aria-labelledby="page-hero-title">
-      <h1 id="page-hero-title">Plan a <span class="trip-intro-accent">trip</span></h1>
-      <p class="trip-coverage"><span aria-hidden="true"></span>City of Naga to Mandaue · 6 LGUs</p>
-    </section>
-
+    <h1 class="trip-sr-only">Plan a trip</h1>
     <div class="trip-workspace">
-      <section class="trip-commute-panel" aria-label="Find a route">
+      <aside class="trip-commute-panel" aria-label="Find a route">
         <div id="trip-validation-msg" class="trip-validation-msg" role="alert" aria-live="polite" hidden>
           <i class="ri-error-warning-line" aria-hidden="true"></i><span></span>
+        </div>
+
+        <div class="trip-form-summary" id="trip-form-summary" hidden>
+          <p id="trip-form-summary-text"></p>
+          <button type="button" id="trip-form-edit">Edit</button>
         </div>
 
         <form id="trip-search-form" novalidate>
@@ -51,171 +53,171 @@
             <div class="trip-endpoints">
               <div class="trip-picker-wrap">
                 <div class="trip-picker-inner" data-location-picker id="start-picker">
-                  <span class="trip-endpoint-symbol trip-endpoint-symbol--origin" aria-hidden="true">●</span>
+                  <span class="trip-endpoint-dot trip-endpoint-dot--origin" aria-hidden="true"></span>
                   <div class="trip-endpoint-field">
                     <label for="starting-point">Origin</label>
                     <input type="text" id="starting-point" data-location-input
-                      placeholder="Choose a starting point" autocomplete="off" aria-describedby="start-error">
+                      placeholder="Type a place or pick on the map…" autocomplete="off" aria-describedby="start-error">
                   </div>
                   <input type="hidden" id="start-value" data-location-value>
                   <button type="button" class="trip-inline-action trip-gps-action" data-use-location="start-picker"
                     aria-label="Use current location as starting point" title="Use current location"><i
-                      class="ri-crosshair-2-line" aria-hidden="true"></i><span>GPS</span></button>
+                      class="ri-crosshair-2-line" aria-hidden="true"></i></button>
                 </div>
                 <p class="loc-field-error" data-location-error id="start-error" hidden></p>
               </div>
 
               <div class="trip-picker-wrap">
                 <div class="trip-picker-inner" data-location-picker id="dest-picker">
-                  <span class="trip-endpoint-symbol trip-endpoint-symbol--destination" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-                  </span>
+                  <span class="trip-endpoint-dot trip-endpoint-dot--dest" aria-hidden="true"></span>
                   <div class="trip-endpoint-field">
                     <label for="destination">Destination</label>
-                    <input type="text" id="destination" data-location-input placeholder="Choose a destination"
+                    <input type="text" id="destination" data-location-input
+                      placeholder="Type a place or pick on the map…"
                       autocomplete="off" aria-describedby="dest-error">
                   </div>
                   <input type="hidden" id="dest-value" data-location-value>
-                  <button type="button" class="trip-inline-action trip-clear-action" id="clear-destination"
-                    aria-label="Clear destination" title="Clear destination"><span aria-hidden="true">×</span></button>
+                  <button type="button" class="trip-inline-action trip-clear-action" id="clear-destination" hidden
+                    aria-label="Clear destination" title="Clear destination"><i class="ri-close-line" aria-hidden="true"></i></button>
                 </div>
                 <p class="loc-field-error" data-location-error id="dest-error" hidden></p>
               </div>
             </div>
             <button class="swap-btn" id="swap-btn" type="button" aria-label="Swap starting point and destination"
-              title="Swap starting point and destination"><span aria-hidden="true">⇅</span></button>
+              title="Swap starting point and destination"><i class="ri-arrow-up-down-line" aria-hidden="true"></i></button>
           </div>
-
-          <div class="trip-mode-row">
-            <div class="trip-mode-heading"><span class="trip-mode-label">Transport mode &amp; ETA</span><span id="trip-mode-distance"></span></div>
-            <div class="trip-mode-pills" role="group" aria-label="Filter by travel mode">
-              <button type="button" class="trip-mode-pill is-selected" data-modes="all" aria-pressed="true">All Modes</button>
-              <button type="button" class="trip-mode-pill" data-modes="jeepney" aria-pressed="false"><span aria-hidden="true">Traditional</span><span class="trip-sr-only">Traditional Jeepney</span></button>
-              <button type="button" class="trip-mode-pill" data-modes="modern_jeepney" aria-pressed="false"><span aria-hidden="true">Modern / CIBUS</span><span class="trip-sr-only">Modern Jeep / CIBUS</span></button>
-              <button type="button" class="trip-mode-pill" data-modes="mybus" aria-pressed="false">MyBus</button>
-            </div>
-            <p class="trip-panel-subtitle" id="trip-mode-estimate-note" hidden>Fastest trip estimate for each mode.</p>
-          </div>
-
-          <details class="trip-more-options">
-            <summary>More options (max transfers, max walk) <span aria-hidden="true">▾</span></summary>
-            <div class="trip-options-grid">
-              <label class="trip-option-field">
-                <span>Max transfers</span>
-                <select id="pref-max-transfers" aria-label="Maximum transfers">
-                  <option value="0">Direct only</option>
-                  <option value="1">1 transfer</option>
-                  <option value="2">2 transfers</option>
-                  <option value="3" selected>3 transfers</option>
-                </select>
-              </label>
-              <label class="trip-option-field">
-                <span>Max walking distance</span>
-                <select id="pref-max-walk" aria-label="Maximum walking distance">
-                  <option value="800">800 m</option>
-                  <option value="1200">1.2 km</option>
-                  <option value="1800" selected>1.8 km</option>
-                  <option value="2500">2.5 km</option>
-                </select>
-              </label>
-              <label class="trip-option-field">
-                <span>Sort preference</span>
-                <select id="route-sort" aria-label="Sort preference">
-                  <option value="fastest" selected>Fastest</option>
-                  <option value="cheapest">Cheapest</option>
-                  <option value="fewest_transfers">Fewest transfers</option>
-                  <option value="shortest_walk">Shortest walk</option>
-                </select>
-              </label>
-            </div>
-          </details>
-
           <div class="trip-search-actions">
-            <button class="trip-commute-btn" type="submit" id="find-routes-btn">Find Route <span aria-hidden="true">→</span></button>
-            <button type="button" class="trip-clear-all" id="clear-trip">Clear</button>
+            <button type="button" id="map-pick-toggle" aria-pressed="false"><i class="ri-map-pin-add-line" aria-hidden="true"></i> Pick on map</button>
+            <button type="button" id="clear-trip">Reset</button>
+            <button class="trip-primary" type="submit" id="find-routes-btn">Find Route <span aria-hidden="true">→</span></button>
           </div>
         </form>
-        <div class="trip-presets" aria-label="Suggested trips">
-          <span>Suggested trips</span>
-          <button type="button" data-trip-preset data-from="Colon Street" data-to="SM City Cebu">Colon → SM City</button>
-          <button type="button" data-trip-preset data-from="IT Park" data-to="Parkmall">IT Park → Parkmall</button>
-          <button type="button" data-trip-preset data-from="Tabunok" data-to="Fuente Osmeña Circle">Talisay → Fuente</button>
-          <button type="button" data-trip-preset data-from="Minglanilla Municipal Hall" data-to="Basak Pardo">Minglanilla → Basak</button>
-          <button type="button" data-trip-preset data-from="City of Naga Proper" data-to="Cebu South Bus Terminal">Naga → South Bus Terminal</button>
+
+        <div class="trip-comparison">
+          <p class="trip-mode-label" id="trip-mode-label">Vehicle mode</p>
+          <div class="trip-mode-pills" role="tablist" aria-labelledby="trip-mode-label">
+            {% for value, label, selected in [('jeepney', 'Traditional Jeep', true), ('modern', 'Modern Jeep / Bus', false)] %}
+            <button type="button" class="trip-mode-pill" id="trip-mode-{{ value }}" data-modes="{{ value }}"
+              role="tab" aria-controls="results-area" aria-selected="{{ 'true' if selected else 'false' }}"{% if not selected %} tabindex="-1"{% endif %}>{{ label }}<span class="trip-mode-time" hidden></span></button>
+            {% endfor %}
+          </div>
+          <div class="trip-comparison-tools">
+            <fieldset class="trip-sort-group" id="route-sort">
+              <legend class="trip-sr-only">Sort route results</legend>
+              {% for value, label in [('fastest', 'Fastest'), ('cheapest', 'Cheapest'), ('fewest_transfers', 'Fewest transfers'), ('shortest_walk', 'Shortest walk')] %}
+              <label><input type="radio" name="route-sort" value="{{ value }}"{% if loop.first %} checked{% endif %}><span>{{ label }}</span></label>
+              {% endfor %}
+            </fieldset>
+            <details class="trip-more-options">
+              <summary><i class="ri-equalizer-line" aria-hidden="true"></i> Filters</summary>
+              <div class="trip-options-grid">
+                <label class="trip-option-field">
+                  <span>Max transfers</span>
+                  <select id="pref-max-transfers" aria-label="Maximum transfers">
+                    <option value="0">Direct only</option>
+                    <option value="1">1 transfer</option>
+                    <option value="2">2 transfers</option>
+                    <option value="3" selected>3 transfers</option>
+                  </select>
+                </label>
+                <label class="trip-option-field">
+                  <span>Max walking distance</span>
+                  <select id="pref-max-walk" aria-label="Maximum walking distance">
+                    <option value="800">800 m</option>
+                    <option value="1200">1.2 km</option>
+                    <option value="1800" selected>1.8 km</option>
+                    <option value="2500">2.5 km</option>
+                  </select>
+                </label>
+              </div>
+            </details>
+          </div>
         </div>
-      </section>
+
+        <div class="trip-results-header">
+          <h2 id="results-heading" aria-live="polite" aria-atomic="true">Route results</h2>
+          <p>Estimated fare &amp; time</p>
+        </div>
+        <section class="results-area" role="tabpanel" tabindex="0" id="results-area" aria-labelledby="trip-mode-all results-heading">
+          <p class="rs-empty">Choose an origin and destination to find a route.</p>
+        </section>
+
+      </aside>
 
       <section class="trip-map-wrap" aria-labelledby="map-heading">
-        <div class="trip-map-wrap__header">
-          <div class="trip-map-title-group">
-            <h2 class="trip-map-wrap__title" id="map-heading">Route map</h2>
-            <p class="trip-map-wrap__status" id="trip-map-status" role="status" aria-live="polite">Search places, or
-              pick an endpoint on the map.</p>
-          </div>
-          <div class="trip-map-tools">
-            <button type="button" class="trip-map-pick-toggle" id="map-pick-toggle" aria-pressed="false"><i
-                class="ri-map-pin-add-line" aria-hidden="true"></i> Pick on map</button>
-          </div>
-        </div>
-        <div id="map-pick-banner" class="map-pick-banner" role="status" aria-live="polite" hidden>
-          <select id="map-pick-target" aria-label="Endpoint to pick on map">
-            <option value="start-picker">Origin</option>
-            <option value="dest-picker">Destination</option>
-          </select>
-          <span id="map-pick-label">Tap the map to set the selected endpoint.</span>
-          <span class="map-pick-actions">
-            <button type="button" class="map-confirm" id="map-pick-confirm" disabled>Confirm location</button>
-            <button type="button" class="map-cancel" id="map-pick-cancel">Cancel</button>
-          </span>
-        </div>
-        <section class="trip-navigation" id="trip-navigation" aria-labelledby="trip-eta" hidden>
-          <div class="trip-route-overview">
-            <span class="trip-route-code" id="trip-overview-codes"></span>
-            <div>
-              <h3 id="trip-eta" aria-live="polite">Estimated trip</h3>
-              <p id="trip-overview-meta"></p>
-            </div>
-          </div>
-          <button type="button" class="trip-mini-btn trip-live-button" id="trip-live" disabled>Start Live Navigation</button>
-          <button type="button" class="trip-mini-btn" id="trip-retry-directions" hidden>Try street directions again</button>
-        </section>
+        <h2 class="trip-sr-only" id="map-heading">Route map</h2>
+        <p class="trip-sr-only" id="trip-map-status" role="status" aria-live="polite"></p>
+
         <div class="trip-map-canvas">
-          <section class="trip-turn-banner" id="trip-turn-banner" aria-label="Street directions" hidden>
-            <span class="trip-turn-arrow" id="trip-turn-arrow" aria-hidden="true">↑</span>
-            <div class="trip-turn-copy" aria-live="polite">
-              <p id="trip-turn-distance"></p>
-              <h3 id="trip-turn"></h3>
-              <p id="trip-turn-following"></p>
+          <div id="trip-map" class="trip-map" role="region" aria-label="Interactive route map"></div>
+
+          <div class="trip-map-hud trip-map-hud--top">
+            <section class="trip-turn-banner trip-glass" id="trip-turn-banner" aria-label="Street directions" hidden>
+              <span class="trip-turn-arrow" id="trip-turn-arrow" aria-hidden="true">↑</span>
+              <div class="trip-turn-copy" aria-live="polite">
+                <p id="trip-turn-distance"></p>
+                <h3 id="trip-turn"></h3>
+                <p id="trip-turn-following"></p>
+              </div>
+              <div class="trip-navigation__actions" id="trip-preview" hidden>
+                <button type="button" id="trip-turn-prev" aria-label="Previous step"><i class="ri-arrow-left-s-line" aria-hidden="true"></i></button>
+                <button type="button" id="trip-turn-next" aria-label="Next step"><i class="ri-arrow-right-s-line" aria-hidden="true"></i></button>
+              </div>
+            </section>
+            <section class="trip-navigation" id="trip-navigation" aria-label="Trip navigation">
+              <button type="button" class="trip-primary" id="trip-live" hidden disabled><i class="ri-navigation-line" aria-hidden="true"></i> Start Live Navigation</button>
+              <button type="button" id="trip-retry-directions" hidden>Try street directions again</button>
+            </section>
+          </div>
+
+          <div id="map-pick-banner" class="map-pick-banner trip-glass" hidden>
+            <select id="map-pick-target" aria-label="Endpoint to pick on map">
+              <option value="start-picker">Origin</option>
+              <option value="dest-picker">Destination</option>
+            </select>
+            <span id="map-pick-label" role="status">Tap the map to set the selected endpoint.</span>
+            <span class="map-pick-actions">
+              <button type="button" id="map-pick-center">Use map center</button>
+              <button type="button" id="map-pick-undo" hidden>Undo pin</button>
+              <button type="button" class="map-confirm" id="map-pick-confirm" disabled>Confirm location</button>
+              <button type="button" class="map-cancel" id="map-pick-cancel">Cancel</button>
+            </span>
+          </div>
+
+          <p class="trip-map-fallback trip-glass" id="map-fallback" role="status" hidden>Map tiles are unavailable. You can still read the route and directions.</p>
+
+          <div class="trip-map-hud trip-map-hud--bottom">
+            <details class="trip-map-legend trip-glass" id="trip-map-legend">
+              <summary><i class="ri-stack-line" aria-hidden="true"></i> Map legend</summary>
+              <ul></ul>
+            </details>
+            <div class="trip-map-tools">
+              <button type="button" class="trip-fit-button" id="fit-trip" hidden><i class="ri-focus-3-line" aria-hidden="true"></i> Fit trip to map</button>
+              <div class="trip-zoom trip-glass" aria-label="Map zoom" role="group">
+                <button type="button" id="trip-zoom-in" aria-label="Zoom in">+</button>
+                <button type="button" id="trip-zoom-out" aria-label="Zoom out">−</button>
+              </div>
             </div>
-            <div class="trip-navigation__actions" id="trip-preview" hidden>
-              <button type="button" class="trip-mini-btn" id="trip-turn-prev">Previous step</button>
-              <button type="button" class="trip-mini-btn" id="trip-turn-next">Next step</button>
-            </div>
-          </section>
-          <div id="trip-map" class="trip-map" role="region"
-            aria-label="Interactive map for routes and endpoint selection"></div>
-          <button type="button" class="trip-fit-button" id="fit-trip" hidden><i class="ri-focus-3-line"
-              aria-hidden="true"></i> Fit trip to map</button>
-          <section class="trip-live-bar" id="trip-live-bar" aria-label="Live navigation" hidden>
+          </div>
+
+          <section class="trip-live-bar trip-glass" id="trip-live-bar" aria-label="Live navigation" hidden>
             <div aria-live="polite"><strong id="trip-live-time"></strong><p id="trip-live-distance"></p></div>
             <p id="trip-navigation-status" class="trip-live-status" role="status"></p>
             <button type="button" class="trip-mini-btn trip-end-live" id="trip-end-live">End Navigation</button>
           </section>
         </div>
-        <p class="trip-map-fallback" id="map-fallback" role="status" hidden>Map tiles are unavailable. The route and directions are still available.</p>
         <p class="trip-routing-credit" id="trip-routing-credit" hidden>Trip points are sent to <a href="https://routing.openstreetmap.de/about.html">OSRM / FOSSGIS</a> for street directions ·
           <a href="https://www.openstreetmap.org/fixthemap">Fix the map</a></p>
       </section>
     </div>
 
-    <section class="results-area" tabindex="-1" id="results-area" aria-labelledby="results-heading"></section>
   </main>
 
   <script src="../js/user-soft.js"></script>
   <script src="../api/leaflet/dist/leaflet.js"></script>
   <script src="../js/location-search.js"></script>
   <script src="../js/trip-navigation.js"></script>
-  <script src="../js/plan-trip-map.js"></script>
+  <script src="../js/plan-trip-map.js?v=layout-fix-18"></script>
 </body>
 
 </html>

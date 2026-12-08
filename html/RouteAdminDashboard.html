@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Route Information Admin | Biyahero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="../css/shared.css">
+  <link rel="stylesheet" href="../css/biyahero-theme.css">
+  <link rel="stylesheet" href="../css/biyahero-design.css">
+  <link rel="stylesheet" href="../css/admin-shell.css?v=route-admin-12">
+  <link rel="stylesheet" href="../api/leaflet/dist/leaflet.css">
+</head>
+<body class="admin-shell admin-shell--route-admin">
+  <a class="sm-skip" href="#main">Skip to content</a>
+  <div class="admin-shell__frame">
+    <header class="admin-shell__header">
+      <div class="admin-shell__nav-bar">
+        <a class="brand" href="RouteAdminDashboard.html" aria-label="Biyahero home">
+          <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
+          <span>Biyahero</span>
+        </a>
+        <nav class="admin-shell__nav" aria-label="Dashboard sections">
+          <a href="#overview" aria-current="page">Overview</a>
+          <a href="#routes">Routes</a>
+          <a href="#fares">Fares</a>
+          <a href="#updates">Updates</a>
+          <a href="#reports">Reports</a>
+          <a href="#settings">Settings</a>
+        </nav>
+        <div class="admin-shell__actions">
+          {% if admin_user and admin_user.role == "system_admin" %}
+          <a class="admin-btn admin-btn--ghost" href="AdminDashboard.html">System admin</a>
+          {% endif %}
+          <a class="admin-shell__user" href="#settings" id="route-admin-profile-link" aria-label="Open Account Settings">
+            <span class="admin-avatar" aria-hidden="true">{{ admin_user.initials if admin_user else "??" }}</span>
+            <div class="admin-shell__user-copy">
+              <strong class="user-name">{{ admin_user.fullname if admin_user else "Staff" }}</strong>
+            </div>
+          </a>
+          <button class="admin-btn admin-btn--ghost btn-logout" type="button">Log out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-shell__main" id="main" tabindex="-1">
+      <header class="admin-shell__page-head" id="route-admin-page-head">
+        <div>
+          <h1 id="route-admin-page-title">Route information</h1>
+          <p id="route-admin-page-blurb">Manage routes, stops, fares, descriptions, service updates, and reports.</p>
+        </div>
+      </header>
+
+      <p id="route-admin-status" class="admin-shell__status" role="status">Checking access…</p>
+
+      <div class="admin-stack" id="route-admin-grid" hidden>
+        <section class="admin-panel" id="overview" aria-labelledby="overview-title">
+          <div class="admin-panel__head">
+            <div>
+              <h2 id="overview-title">Overview</h2>
+              <p>Totals for routes, stops, reports, and recent service updates.</p>
+            </div>
+            <button class="admin-btn admin-btn--soft" type="button" id="overview-reload">Refresh</button>
+          </div>
+          <div id="overview-counts" class="admin-metrics" aria-live="polite"></div>
+          <div class="admin-panel__head">
+            <div>
+              <h3 class="admin-live-list-title">Recent service updates</h3>
+            </div>
+            <a class="admin-btn admin-btn--soft" href="#updates">Open updates</a>
+          </div>
+          <div id="overview-updates" class="admin-record-list"></div>
+        </section>
+
+        <section class="admin-panel" id="routes" aria-labelledby="routes-title">
+          <div class="admin-panel__head">
+            <div>
+              <h2 id="routes-title">Route management</h2>
+              <p>Manage routes, stops, and descriptions in one place. Active routes feed Plan Trip and Fare Guide.</p>
+            </div>
+          </div>
+          <div class="admin-settings-tabs admin-route-tabs" role="tablist" aria-label="Route tools">
+            <button type="button" class="admin-settings-tab is-active" role="tab" aria-selected="true" data-route-tab="routes">Routes</button>
+            <button type="button" class="admin-settings-tab" role="tab" aria-selected="false" data-route-tab="stops">Stops</button>
+            <button type="button" class="admin-settings-tab" role="tab" aria-selected="false" data-route-tab="descriptions">Descriptions</button>
+          </div>
+
+          <div class="admin-route-panels">
+            <div class="admin-route-panel is-active" data-route-panel="routes" id="routes-panel">
+              <div class="admin-panel__head">
+                <div>
+                  <h3 class="admin-live-list-title">Routes</h3>
+                  <p>Find routes, check status, and open a form to create or edit one.</p>
+                </div>
+                <div class="admin-actions">
+                  <button class="admin-btn admin-btn--soft" type="button" id="routes-reload">Refresh</button>
+                  <button class="admin-btn" type="button" id="route-create-open">Create route</button>
+                </div>
+              </div>
+              <div class="admin-fields" role="search">
+                <label class="admin-field">
+                  <span>Search routes</span>
+                  <input id="route-search" type="search" placeholder="Code, name, origin, or destination">
+                </label>
+                <label class="admin-field">
+                  <span>Vehicle type</span>
+                  <select id="route-filter-mode">
+                    <option value="">All types</option>
+                    <option value="jeepney">Jeepney</option>
+                    <option value="modern_jeepney">Modern jeepney</option>
+                    <option value="bus">Bus</option>
+                  </select>
+                </label>
+                <label class="admin-field">
+                  <span>Status</span>
+                  <select id="route-filter-status">
+                    <option value="">All statuses</option>
+                    <option value="published">Active</option>
+                    <option value="draft">Inactive</option>
+                    <option value="archived">Archived</option>
+                  </select>
+                </label>
+              </div>
+              <p id="route-list-message" class="admin-shell__status" role="status"></p>
+              <div id="routes-list" class="admin-record-list">Loading…</div>
+            </div>
+
+            <div class="admin-route-panel" data-route-panel="stops" id="stops" hidden>
+              <div class="admin-panel__head">
+                <div>
+                  <h3 class="admin-live-list-title" id="stops-title">Stops</h3>
+                  <p>Find stops, then create or edit landmarks and coordinates. Link them under Routes.</p>
+                </div>
+                <div class="admin-actions">
+                  <button class="admin-btn admin-btn--soft" type="button" id="stops-reload">Refresh</button>
+                  <button class="admin-btn" type="button" id="stop-create-open">Create stop</button>
+                </div>
+              </div>
+              <div class="admin-fields" role="search">
+                <label class="admin-field">
+                  <span>Search stops</span>
+                  <input id="stop-search" type="search" placeholder="Name, city, barangay, or landmark">
+                </label>
+                <label class="admin-field">
+                  <span>City</span>
+                  <select id="stop-filter-city">
+                    <option value="">All cities</option>
+                  </select>
+                </label>
+              </div>
+              <p id="stop-list-message" class="admin-shell__status" role="status"></p>
+              <div id="stops-list" class="admin-record-list">Loading…</div>
+            </div>
+
+            <div class="admin-route-panel" data-route-panel="descriptions" id="descriptions" hidden>
+              <div class="admin-panel__head">
+                <div>
+                  <h3 class="admin-live-list-title" id="descriptions-title">Descriptions</h3>
+                  <p>Find a route, then open the form to edit notes, directions, and terminals.</p>
+                </div>
+                <button class="admin-btn admin-btn--soft" type="button" id="descriptions-reload">Refresh</button>
+              </div>
+              <div class="admin-fields" role="search">
+                <label class="admin-field">
+                  <span>Search routes</span>
+                  <input id="description-search" type="search" placeholder="Code, name, origin, or destination">
+                </label>
+                <label class="admin-field">
+                  <span>Status</span>
+                  <select id="description-filter-status">
+                    <option value="">All statuses</option>
+                    <option value="published">Active</option>
+                    <option value="draft">Inactive</option>
+                    <option value="archived">Archived</option>
+                  </select>
+                </label>
+              </div>
+              <p id="description-list-message" class="admin-shell__status" role="status"></p>
+              <div id="descriptions-list" class="admin-record-list">Loading…</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-panel" id="fares" aria-labelledby="fares-title">
+          <div class="admin-panel__head">
+            <div>
+              <h2 id="fares-title">Fare management</h2>
+              <p>Find fare rules, then create or close vehicle rates used by Plan Trip and Fare Guide.</p>
+            </div>
+            <div class="admin-actions">
+              <button class="admin-btn admin-btn--soft" type="button" id="fares-reload">Refresh</button>
+              <button class="admin-btn" type="button" id="fare-create-open">Create fare</button>
+            </div>
+          </div>
+          <div class="admin-fields" role="search">
+            <label class="admin-field">
+              <span>Search fares</span>
+              <input id="fare-search" type="search" placeholder="Vehicle, source, or note">
+            </label>
+            <label class="admin-field">
+              <span>Vehicle type</span>
+              <select id="fare-filter-mode">
+                <option value="">All types</option>
+                <option value="jeepney">Jeepney</option>
+                <option value="modern_jeepney">Modern jeepney</option>
+                <option value="bus">Bus</option>
+              </select>
+            </label>
+            <label class="admin-field">
+              <span>Status</span>
+              <select id="fare-filter-status">
+                <option value="">All statuses</option>
+                <option value="active">Active</option>
+                <option value="closed">Closed</option>
+                <option value="draft">Draft</option>
+              </select>
+            </label>
+          </div>
+          <p id="fare-list-message" class="admin-shell__status" role="status"></p>
+          <div id="fares-list" class="admin-record-list">Loading…</div>
+        </section>
+
+        <section class="admin-panel" id="updates" aria-labelledby="updates-title">
+          <div class="admin-panel__head">
+            <div>
+              <h2 id="updates-title">Updates</h2>
+              <p>Submit route delays, closures, suspensions, and verified detours. System Admin must Approve before they show on the public Updates page.</p>
+            </div>
+            <a class="admin-btn admin-btn--ghost" href="/html/updates.html" target="_blank" rel="noopener">Open Updates page</a>
+          </div>
+          <form id="update-form" class="admin-live-form">
+            <div class="admin-fields">
+              <label class="admin-field"><span>Kind</span>
+                <select id="update-kind" required>
+                  <option value="advisory">Route service advisory</option>
+                  <option value="reroute">Verified route change</option>
+                </select>
+              </label>
+              <label class="admin-field"><span>Type</span>
+                <select id="update-type" required>
+                  <option value="delay">Delay</option>
+                  <option value="road_closure">Road closure</option>
+                  <option value="service_suspension">Service suspension</option>
+                  <option value="reduced_frequency">Reduced frequency</option>
+                  <option value="temporary">Temporary detour</option>
+                  <option value="permanent">Permanent change</option>
+                </select>
+              </label>
+              <label class="admin-field"><span>Severity</span>
+                <select id="update-severity">
+                  <option value="info">Info</option>
+                  <option value="warning" selected>Warning</option>
+                  <option value="critical">Critical</option>
+                </select>
+              </label>
+              <label class="admin-field"><span>Route code(s) (optional)</span><input id="update-routes" maxlength="200" placeholder="01K, 10C — leave blank if all routes"></label>
+              <label class="admin-field"><span>Starts</span><input id="update-start" type="datetime-local" required></label>
+              <label class="admin-field"><span>Ends (optional)</span><input id="update-end" type="date" placeholder="Leave blank if ongoing"></label>
+            </div>
+            <div class="admin-fields admin-fields--stack">
+              <label class="admin-field admin-field--wide"><span>Title</span><input id="update-title" maxlength="160" required></label>
+              <label class="admin-field admin-field--wide"><span>Details</span><textarea id="update-description" rows="3" maxlength="2000" required></textarea></label>
+              <label class="admin-field admin-field--wide" id="update-detour-wrap" hidden>
+                <span>Detour stops (use | )</span>
+                <input id="update-detour" placeholder="Colon | Ayala | IT Park">
+              </label>
+            </div>
+            <div class="admin-actions">
+              <button class="admin-btn" type="submit">Send for review</button>
+            </div>
+            <p id="update-message" class="admin-shell__status" role="status"></p>
+          </form>
+          <div id="updates-list" class="admin-record-list">Loading…</div>
+        </section>
+
+        <section class="admin-panel" id="reports" aria-labelledby="reports-title">
+          <div class="admin-panel__head">
+            <div>
+              <h2 id="reports-title">Report management</h2>
+              <p>Review rider reports. Approving a report does not change published routes until you edit and publish data yourself.</p>
+            </div>
+            <button class="admin-btn admin-btn--soft" type="button" id="reports-reload">Refresh</button>
+          </div>
+          <div class="admin-fields">
+            <label class="admin-field"><span>Status filter</span>
+              <select id="report-status-filter">
+                <option value="">All open &amp; recent</option>
+                <option value="pending">Pending</option>
+                <option value="under_review">Under review</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Declined</option>
+                <option value="resolved">Resolved</option>
+              </select>
+            </label>
+            <label class="admin-field"><span>Search</span><input id="report-search" type="search" placeholder="Stop, route, or words"></label>
+          </div>
+          <p id="report-message" class="admin-shell__status" role="status"></p>
+          <div id="reports-list" class="admin-record-list">Loading…</div>
+        </section>
+
+        <section class="admin-panel" id="settings" aria-labelledby="settings-title">
+          <div class="admin-panel__head">
+            <div>
+              <h2 id="settings-title">Settings</h2>
+              <p>Your account only. You cannot change system-wide settings or other people’s accounts here.</p>
+            </div>
+          </div>
+          <div class="admin-settings-tabs" role="tablist" aria-label="Settings groups">
+            <button type="button" class="admin-settings-tab is-active" role="tab" aria-selected="true" data-ra-settings-tab="account">Account Settings</button>
+            <button type="button" class="admin-settings-tab" role="tab" aria-selected="false" data-ra-settings-tab="security">Security</button>
+            <button type="button" class="admin-settings-tab" role="tab" aria-selected="false" data-ra-settings-tab="notification">Notification</button>
+          </div>
+          <p id="ra-setting-status" class="admin-shell__status" role="status"></p>
+          <div id="ra-settings-panels" class="admin-settings-panels">Loading…</div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="admin-panel" id="route-editor" aria-labelledby="route-editor-title">
+    <form id="route-form">
+      <div class="admin-panel__head">
+        <div>
+          <h2 id="route-editor-title">Create route</h2>
+          <p id="route-editor-blurb">Add a route code, name, Origin, and Destination. Set Active so those places show in Plan Trip and Fare Guide. Stop order is optional when Origin/Destination are known places.</p>
+        </div>
+      </div>
+      <input type="hidden" id="route-edit-id" value="">
+      <div class="admin-fields admin-fields--pair">
+        <label class="admin-field"><span>Route code</span><input id="route-code" maxlength="24" required placeholder="01K"></label>
+        <label class="admin-field"><span>Route name</span><input id="route-name" maxlength="120" required></label>
+      </div>
+      <div class="admin-fields admin-fields--pair">
+        <label class="admin-field"><span>Vehicle type</span>
+          <select id="route-mode" required>
+            <option value="jeepney">Jeepney</option>
+            <option value="modern_jeepney">Modern jeepney</option>
+            <option value="bus">Bus</option>
+          </select>
+        </label>
+        <label class="admin-field"><span>Status</span>
+          <select id="route-status">
+            <option value="draft">Inactive (draft)</option>
+            <option value="published">Active (published)</option>
+            <option value="archived">Archived</option>
+          </select>
+        </label>
+      </div>
+      <div class="admin-fields admin-fields--pair">
+        <label class="admin-field"><span>Origin / start</span><input id="route-start" maxlength="160" placeholder="Terminal or area"></label>
+        <label class="admin-field"><span>Destination / end</span><input id="route-end" maxlength="160"></label>
+      </div>
+      <div class="admin-fields admin-fields--pair">
+        <label class="admin-field"><span>Source link (optional)</span><input id="route-source-url" type="url" maxlength="500" placeholder="https://…"></label>
+        <label class="admin-field"><span>Source label</span>
+          <select id="route-source-label">
+            <option value="admin">Biyahero admin</option>
+            <option value="operator">Operator</option>
+            <option value="lgu">City / LGU</option>
+            <option value="agency">Transit agency</option>
+          </select>
+        </label>
+      </div>
+      <div class="admin-fields admin-fields--pair">
+        <label class="admin-field"><span>Fare note (optional)</span><input id="route-fare" maxlength="500"></label>
+        <label class="admin-field"><span>Stop order (optional)</span><input id="route-stop-ids" placeholder="IDs, comma-separated — e.g. 12, 15, 18"></label>
+      </div>
+      <label class="admin-field admin-field--wide"><span>Route description</span><textarea id="route-description" maxlength="2000" rows="3"></textarea></label>
+      <div class="admin-actions">
+        <button class="admin-btn admin-btn--ghost" type="button" id="route-editor-cancel">Cancel</button>
+        <button class="admin-btn" type="submit" id="route-save">Save</button>
+      </div>
+      <p id="route-message" class="admin-shell__status" role="status"></p>
+    </form>
+  </dialog>
+
+  <dialog class="admin-panel" id="stop-editor" aria-labelledby="stop-editor-title">
+    <form id="stop-form">
+      <div class="admin-panel__head">
+        <div>
+          <h2 id="stop-editor-title">Create stop</h2>
+          <p id="stop-editor-blurb">Click the map to drop a pin inside Naga to Mandaue. Then save and link it on a route.</p>
+        </div>
+      </div>
+      <input type="hidden" id="stop-edit-id" value="">
+      <div class="admin-fields admin-fields--pair">
+        <label class="admin-field"><span>Stop name</span><input id="stop-name" maxlength="120" required></label>
+        <label class="admin-field"><span>City</span><input id="stop-city" maxlength="80" list="stop-city-list"></label>
+        <datalist id="stop-city-list">
+          <option value="City of Naga"><option value="San Fernando"><option value="Minglanilla">
+          <option value="Talisay City"><option value="Cebu City"><option value="Mandaue City">
+        </datalist>
+      </div>
+      <div class="admin-fields admin-fields--pair">
+        <label class="admin-field"><span>Barangay</span><input id="stop-barangay" maxlength="80"></label>
+        <label class="admin-field"><span>Landmark</span><input id="stop-landmark" maxlength="160"></label>
+      </div>
+      <div class="admin-stop-map-wrap" id="stop-map-wrap">
+        <p class="admin-stop-map-hint" id="stop-map-hint">Click the map to place the pin inside Naga to Mandaue. Drag the pin to fine-tune.</p>
+        <div id="stop-map" class="admin-stop-map" role="application" aria-label="Stop map pin"></div>
+      </div>
+      <div class="admin-fields admin-fields--pair">
+        <label class="admin-field"><span>Latitude</span><input id="stop-lat" type="number" min="-90" max="90" step="any" required placeholder="Click map"></label>
+        <label class="admin-field"><span>Longitude</span><input id="stop-lng" type="number" min="-180" max="180" step="any" required placeholder="Click map"></label>
+      </div>
+      <div class="admin-actions">
+        <button class="admin-btn admin-btn--ghost" type="button" id="stop-editor-cancel">Cancel</button>
+        <button class="admin-btn" type="submit" id="stop-save">Save</button>
+      </div>
+      <p id="stop-message" class="admin-shell__status" role="status"></p>
+    </form>
+  </dialog>
+
+  <dialog class="admin-panel" id="description-editor" aria-labelledby="description-editor-title">
+    <form id="description-form">
+      <div class="admin-panel__head">
+        <div>
+          <h2 id="description-editor-title">Edit description</h2>
+          <p id="description-editor-blurb">Update travel notes, directions, and terminals for this route.</p>
+        </div>
+      </div>
+      <input type="hidden" id="description-route-id" value="">
+      <div class="admin-fields admin-fields--pair">
+        <label class="admin-field"><span>Origin</span><input id="description-start" maxlength="160" placeholder="Terminal or area"></label>
+        <label class="admin-field"><span>Destination</span><input id="description-end" maxlength="160"></label>
+      </div>
+      <div class="admin-fields admin-fields--stack">
+        <label class="admin-field admin-field--wide"><span>Description / directions</span><textarea id="description-text" maxlength="2000" rows="4"></textarea></label>
+      </div>
+      <div class="admin-actions">
+        <button class="admin-btn admin-btn--ghost" type="button" id="description-editor-cancel">Cancel</button>
+        <button class="admin-btn" type="submit" id="description-save">Save</button>
+      </div>
+      <p id="description-message" class="admin-shell__status" role="status"></p>
+    </form>
+  </dialog>
+
+  <dialog class="admin-panel" id="fare-editor" aria-labelledby="fare-editor-title">
+    <form id="fare-form">
+      <div class="admin-panel__head">
+        <div>
+          <h2 id="fare-editor-title">Create fare</h2>
+          <p id="fare-editor-blurb">Add a fare rule for a vehicle type. Active rules feed Plan Trip and Fare Guide.</p>
+        </div>
+      </div>
+      <input type="hidden" id="fare-edit-id" value="">
+      <div class="admin-fields admin-fields--pair">
+        <label class="admin-field"><span>Vehicle type</span>
+          <select id="fare-mode" required>
+            <option value="jeepney">Jeepney</option>
+            <option value="modern_jeepney">Modern jeepney</option>
+            <option value="bus">Bus</option>
+          </select>
+        </label>
+        <label class="admin-field"><span>Fare model</span>
+          <select id="fare-model" required>
+            <option value="distance">Distance-based</option>
+            <option value="fixed">Fixed fare</option>
+          </select>
+        </label>
+      </div>
+      <div class="admin-fields admin-fields--pair">
+        <label class="admin-field"><span>Base / minimum fare (₱)</span><input id="fare-base" type="number" min="0" step="0.01"></label>
+        <label class="admin-field"><span>Fixed fare (₱)</span><input id="fare-fixed" type="number" min="0" step="0.01"></label>
+      </div>
+      <div class="admin-fields admin-fields--pair">
+        <label class="admin-field"><span>Base distance (km)</span><input id="fare-distance" type="number" min="0" step="0.1"></label>
+        <label class="admin-field"><span>Per km rate (₱)</span><input id="fare-rate" type="number" min="0" step="0.01"></label>
+      </div>
+      <div class="admin-fields admin-fields--pair">
+        <label class="admin-field"><span>Effective from</span><input id="fare-from" type="date" required></label>
+        <label class="admin-field"><span>Source</span><input id="fare-source" maxlength="200" required></label>
+      </div>
+      <label class="admin-field admin-field--wide"><span>Discount note (optional)</span><input id="fare-note" maxlength="200" placeholder="Student / senior rules"></label>
+      <div class="admin-actions">
+        <button class="admin-btn admin-btn--ghost" type="button" id="fare-editor-cancel">Cancel</button>
+        <button class="admin-btn" type="submit" id="fare-save">Save</button>
+      </div>
+      <p id="fare-message" class="admin-shell__status" role="status"></p>
+    </form>
+  </dialog>
+
+  <script src="../api/leaflet/dist/leaflet.js"></script>
+  <script src="../js/user-soft.js"></script>
+  <script src="../js/route-admin.js?v=route-stop-coverage-2"></script>
+  <script>
+    (() => {
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      const header = document.querySelector(".admin-shell__header");
+      const pageTitle = document.querySelector("#route-admin-page-title");
+      const pageBlurb = document.querySelector("#route-admin-page-blurb");
+      const links = [...document.querySelectorAll('.admin-shell__nav a[href^="#"]')];
+      const routeTabs = [...document.querySelectorAll("[data-route-tab]")];
+      const nestedHashes = { "#stops": "stops", "#descriptions": "descriptions" };
+      let ignoreMarkUntil = 0;
+
+      const sections = links.map((link) => {
+        const section = document.querySelector(link.getAttribute("href"));
+        if (!section) return null;
+        const heading = section.querySelector("h2");
+        const blurb = section.querySelector(".admin-panel__head > div > p, .admin-panel__head p");
+        return {
+          link,
+          section,
+          title: heading ? heading.textContent.trim() : link.textContent.trim(),
+          blurb: blurb ? blurb.textContent.trim() : "",
+        };
+      }).filter(Boolean);
+      const overview = sections.find((item) => item.link.getAttribute("href") === "#overview") || sections[0];
+
+      const setRouteTab = (tab) => {
+        const key = ["routes", "stops", "descriptions"].includes(tab) ? tab : "routes";
+        routeTabs.forEach((button) => {
+          const on = button.dataset.routeTab === key;
+          button.classList.toggle("is-active", on);
+          button.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        document.querySelectorAll("[data-route-panel]").forEach((panel) => {
+          const on = panel.dataset.routePanel === key;
+          panel.hidden = !on;
+          panel.classList.toggle("is-active", on);
+        });
+      };
+
+      const headerOffset = () => (header ? header.getBoundingClientRect().height + 24 : 120);
+      const setActive = (current) => {
+        sections.forEach((item) => {
+          if (item === current) item.link.setAttribute("aria-current", "page");
+          else item.link.removeAttribute("aria-current");
+        });
+        if (current && pageTitle) pageTitle.textContent = current.title;
+        if (current && pageBlurb) pageBlurb.textContent = current.blurb || "Manage routes, stops, fares, and reports.";
+      };
+      const scrollToSection = (item, behavior = "smooth") => {
+        if (!item) return;
+        ignoreMarkUntil = Date.now() + (behavior === "smooth" ? 700 : 100);
+        const top = window.scrollY + item.section.getBoundingClientRect().top - headerOffset();
+        window.scrollTo({ top: Math.max(0, top), behavior });
+      };
+      const mark = () => {
+        if (Date.now() < ignoreMarkUntil) return;
+        if (window.scrollY <= 24) {
+          setActive(overview);
+          if (location.hash !== "#overview") history.replaceState(null, "", "#overview");
+          return;
+        }
+        // Last section whose top has passed the sticky header wins (stable for short panels).
+        const marker = headerOffset() + 8;
+        let current = overview;
+        for (const item of sections) {
+          if (item.section.getBoundingClientRect().top <= marker) current = item;
+        }
+        setActive(current);
+        const href = current.link.getAttribute("href");
+        if (location.hash !== href) history.replaceState(null, "", href);
+      };
+      const applyHash = (behavior = "smooth") => {
+        const hash = location.hash || "#overview";
+        if (nestedHashes[hash]) {
+          const routes = sections.find((item) => item.link.getAttribute("href") === "#routes");
+          setRouteTab(nestedHashes[hash]);
+          if (routes) {
+            setActive(routes);
+            scrollToSection(routes, behavior);
+          }
+          return;
+        }
+        const match = sections.find((item) => item.link.getAttribute("href") === hash) || overview;
+        if (hash === "#routes") setRouteTab("routes");
+        setActive(match);
+        scrollToSection(match, behavior);
+      };
+
+      routeTabs.forEach((button) => {
+        button.addEventListener("click", () => {
+          const tab = button.dataset.routeTab;
+          setRouteTab(tab);
+          const hash = tab === "routes" ? "#routes" : `#${tab}`;
+          history.pushState(null, "", hash);
+          const routes = sections.find((item) => item.link.getAttribute("href") === "#routes");
+          setActive(routes);
+          scrollToSection(routes);
+        });
+      });
+
+      links.forEach((link) => {
+        link.addEventListener("click", (event) => {
+          const match = sections.find((item) => item.link === link);
+          if (!match) return;
+          event.preventDefault();
+          if (link.getAttribute("href") === "#routes") setRouteTab("routes");
+          setActive(match);
+          history.pushState(null, "", match.link.getAttribute("href"));
+          scrollToSection(match);
+        });
+      });
+      window.addEventListener("scroll", mark, { passive: true });
+      window.addEventListener("hashchange", () => applyHash("smooth"));
+
+      if (!location.hash || location.hash === "#") {
+        history.replaceState(null, "", "#overview");
+      }
+      setRouteTab("routes");
+      applyHash("auto");
+    })();
+  </script>
+</body>
+</html>

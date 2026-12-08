@@ -145,10 +145,9 @@ Unauthorized write → **403**. Guest submit → **401** + login redirect hint.
 
 | Screen | File |
 |--------|------|
-| Routes | `html/routes.html` + `js/route-info.js` |
 | Updates | `html/updates.html` + `js/advisories.js` |
 | Report / My Reports | `html/report.html` + `js/user-reports.js` |
-| Staff desk | `html/staff-route-desk.html` + `js/staff-desk.js` |
+| Route Information Admin | `html/RouteAdminDashboard.html` + `js/route-admin.js` (legacy `staff-route-desk.html` redirects) |
 
 ---
 
@@ -196,7 +195,6 @@ See `services/reports.py` → `NOTIFICATION_TEMPLATES`
 python app.py
 ```
 
-- Routes: http://127.0.0.1:5000/html/routes.html  
 - Updates: http://127.0.0.1:5000/html/updates.html  
 - Report: http://127.0.0.1:5000/html/report.html  
-- Staff: http://127.0.0.1:5000/html/staff-route-desk.html (log in as operator)
+- Route Information Admin: http://127.0.0.1:5000/html/RouteAdminDashboard.html (log in as route admin)

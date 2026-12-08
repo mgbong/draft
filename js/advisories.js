@@ -558,14 +558,13 @@ function manualRefresh() {
 function renderMeta(meta) {
   if (!meta) return;
   refreshSeconds = Math.min(600, Math.max(15, Number(meta.refresh_seconds) || 60));
-  const newest = meta.last_data_at ? ` Latest update: ${localTime(meta.last_data_at)}.` : " No published updates yet.";
-  if (lastCheckedText) lastCheckedText.textContent = `Checked ${localTime(new Date().toISOString())}.${newest}`;
+  if (lastCheckedText) {
+    lastCheckedText.textContent = meta.last_data_at
+      ? `Latest notice · ${localTime(meta.last_data_at)}`
+      : "No published updates yet";
+  }
   if (refreshDetail) {
-    refreshDetail.textContent = [
-      meta.refresh_label || `This page checks for updates about every ${refreshSeconds} seconds.`,
-      meta.publish_sla || "",
-      meta.timezone || ""
-    ].filter(Boolean).join(" ");
+    refreshDetail.textContent = `Checks for new posts about every ${refreshSeconds} seconds. New staff posts usually show within 1–2 minutes.`;
   }
   if (sourceList) {
     const sources = Array.isArray(meta.sources) ? meta.sources : [];

@@ -284,6 +284,21 @@ def main():
     sa = next(r for r in scored if r["id"] == "a")
     check("score a ≈ 0.775", abs(sa["scores"]["recommended"] - 0.775) < 0.001, str(sa["scores"]))
 
+    print("\n=== Nearby-stop transfer walk ===")
+    stop_a = {"name": "Hub A", "lat": 10.3000, "lng": 123.9000}
+    stop_b = {"name": "Hub B", "lat": 10.3015, "lng": 123.9000}  # ~167 m walk
+    stop_c = {"name": "Hub C", "lat": 10.3100, "lng": 123.9000}
+    near_locs = [stop_a, stop_b, stop_c]
+    near_lines = [
+        {"code": "NA", "name": "A line", "mode": "jeepney", "stops": ["Hub A"]},
+        {"code": "NB", "name": "B line", "mode": "jeepney", "stops": ["Hub B", "Hub C"]},
+    ]
+    # Fix NA to have two stops so enrich keeps it
+    near_lines[0]["stops"] = ["Hub A", "Hub A End"]
+    near_locs.append({"name": "Hub A End", "lat": 10.2990, "lng": 123.9000})
+    near = plan_routes(stop_a, stop_c, near_locs, near_lines, max_transfers=2)
+    check("short walk between differently named hubs can transfer", near.get("count", 0) >= 1, str(near.get("count")))
+
     print(f"\n{'=' * 40}")
     print(f"Results: {len(PASS)} passed, {len(FAIL)} failed")
     if FAIL:

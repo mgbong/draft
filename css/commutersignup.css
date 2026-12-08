@@ -73,10 +73,12 @@ svg {
   --teal-dark: #111A41;
   --line: #e7ece8;
   --font-body: "DM Sans", sans-serif;
-  --font-display: "Manrope", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Mona Sans", system-ui, sans-serif;
   position: relative;
   z-index: 2;
-  height: 78px;
+  min-height: 78px;
+  height: auto;
+  overflow: visible;
   background: rgb(251 252 250 / 94%);
   border-bottom: 1px solid rgb(20 50 45 / 7%);
   color: var(--ink);
@@ -97,22 +99,29 @@ svg {
 
 .header-inner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  width: min(1120px, calc(100% - 64px));
-  height: 100%;
+  gap: 8px 16px;
+  width: min(1120px, calc(100% - 32px));
+  min-height: 78px;
+  height: auto;
   margin-inline: auto;
+  padding-block: 8px;
 }
 
 .brand {
   display: inline-flex;
+  flex: 1 1 0;
   align-items: center;
-  gap: 10px;
+  justify-content: flex-start;
+  gap: 12px;
+  min-width: 0;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.6px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
 }
 
 .brand-mark {
@@ -201,90 +210,28 @@ svg {
   display: none;
 }
 
-@media (max-width: 900px) {
-  .header-inner {
-    width: min(100% - 48px, 700px);
-  }
-
-  .desktop-nav {
-    gap: 26px;
-    margin-left: 0;
-  }
+.site-nav-links,
+.site-nav-actions,
+.desktop-nav,
+.header-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
 }
 
-@media (max-width: 640px) {
-  .header-inner {
-    width: calc(100% - 40px);
-  }
+.header-inner .site-nav-links,
+.site-nav .site-nav-links {
+  flex: 0 1 auto;
+  justify-content: center;
+  max-width: 100%;
+}
 
-  .site-header {
-    height: 68px;
-  }
-
-  .brand {
-    font-size: 17px;
-  }
-
-  .desktop-nav,
-  .header-cta {
-    display: none;
-  }
-
-  .mobile-menu {
-    position: relative;
-    display: block;
-  }
-
-  .mobile-menu summary {
-    display: grid;
-    width: 40px;
-    height: 40px;
-    align-content: center;
-    justify-items: center;
-    gap: 5px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: #fff;
-    cursor: pointer;
-    list-style: none;
-  }
-
-  .mobile-menu summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .mobile-menu summary span {
-    width: 16px;
-    height: 1.5px;
-    border-radius: 2px;
-    background: var(--ink);
-  }
-
-  .mobile-menu nav {
-    position: absolute;
-    top: calc(100% + 10px);
-    right: 0;
-    display: grid;
-    width: 190px;
-    gap: 2px;
-    padding: 8px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: #fff;
-    box-shadow: 0 12px 30px rgb(28 57 49 / 12%);
-  }
-
-  .mobile-menu nav a {
-    padding: 11px 12px;
-    border-radius: 6px;
-    color: #43504f;
-    font-size: 13px;
-  }
-
-  .mobile-menu nav a:hover {
-    background: #edf6f2;
-    color: var(--teal);
-  }
+.header-inner .site-nav-actions,
+.site-nav .site-nav-actions {
+  flex: 1 1 0;
+  justify-content: flex-end;
 }
 
 
@@ -377,18 +324,31 @@ input:focus {
 .auth-page {
   min-height: calc(100vh - 78px);
   display: flex;
-  align-items: center;
-  padding: 60px 24px;
+  align-items: flex-start;
+  padding: clamp(24px, 5vw, 60px) clamp(12px, 3vw, 24px);
 }
 
 .auth-grid {
-  display: grid;
-  grid-template-columns: 1fr 420px;
-  gap: 64px;
-  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: clamp(24px, 4vw, 64px);
   width: 100%;
   max-width: var(--max-w);
   margin: 0 auto;
+}
+
+.auth-grid > .auth-left {
+  flex: 1 1 280px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.auth-grid > .auth-card {
+  flex: 1 1 320px;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 .auth-left {
@@ -516,34 +476,13 @@ input:focus {
 
 
 
-@media (max-width: 768px) {
-
-  .auth-grid {
-    grid-template-columns: 1fr;
-    gap: 40px;
-    padding: 0;
-  }
-
-  .auth-left {
-    padding-right: 0;
-  }
-
-  .auth-page {
-    padding: 40px 20px;
-  }
-
-  .auth-card {
-    padding: 28px 20px 24px;
-  }
+.auth-left {
+  padding-right: 0;
 }
 
-@media (max-width: 480px) {
-  .auth-headline {
-    font-size: 28px;
-  }
+.auth-card {
+  padding: clamp(20px, 4vw, 36px);
 }
-
-
 
 .commuter-form {
   text-align: left;
@@ -551,11 +490,4 @@ input:focus {
 
 .form-group.form-group--confirm {
   margin-bottom: 24px;
-}
-
-
-@media (max-width: 640px) {
-  .auth-page {
-    min-height: calc(100vh - 68px);
-  }
 }

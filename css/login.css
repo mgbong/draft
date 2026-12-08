@@ -14,7 +14,7 @@
   --lg-white: #ffffff;
   --lg-radius: 16px;
   --lg-radius-pill: 50px;
-  --lg-font: "Mona Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --lg-font: "Plus Jakarta Sans", "Mona Sans", system-ui, -apple-system, sans-serif;
   --lg-shadow: rgba(0, 0, 0, 0.01) 0px 2px 2px 0px;
 }
 
@@ -65,10 +65,16 @@
 
 .lg-brand {
   display: inline-flex;
+  flex: 1 1 0;
   align-items: center;
-  gap: 10px;
+  justify-content: flex-start;
+  gap: 12px;
+  min-width: 0;
+  font-family: "Plus Jakarta Sans", "Mona Sans", system-ui, sans-serif;
   font-weight: 800;
-  font-size: 18px;
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
   color: var(--lg-text);
   text-decoration: none;
 }

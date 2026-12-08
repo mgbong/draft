@@ -19,7 +19,15 @@ const TYPE_ICONS = {
   map: "ri-map-pin-add-line",
 };
 
-const LOCATION_CITIES = ["Cebu City", "Mandaue City", "Lapu-Lapu City", "Talisay City", "Minglanilla"];
+// Must match services/trip_coverage.TRIP_CITIES (Naga → Mandaue corridor).
+const LOCATION_CITIES = [
+  "City of Naga",
+  "San Fernando",
+  "Minglanilla",
+  "Talisay City",
+  "Cebu City",
+  "Mandaue City",
+];
 
 const DEBOUNCE_MS = 350;
 const RECENT_KEY = "biyahero_recent_places";
@@ -27,7 +35,7 @@ const RECENT_MAX = 5;
 
 const _cache = new Map();
 
-/** Data: search local catalog */
+/** Data: search local catalog (Plan Trip + Fare Guide). API already covers the corridor. */
 async function searchLocations(q) {
   const key = (q || "").trim().toLowerCase();
   if (_cache.has(key)) return { ok: true, results: _cache.get(key), error: null };
@@ -35,18 +43,26 @@ async function searchLocations(q) {
   try {
     const res = await fetch(`/api/locations?q=${encodeURIComponent(key)}&limit=30`, {
       credentials: "same-origin",
+      cache: "no-store",
     });
     if (!res.ok) {
       return { ok: false, results: [], error: "Could not search right now. Try again." };
     }
     const data = await res.json();
-    const results = data.ok ? data.results.filter(place => LOCATION_CITIES.includes(place.city)) : [];
-    if (_cache.size >= 50) _cache.delete(_cache.keys().next().value);
-    _cache.set(key, results);
+    // Trust the server list — do not drop City of Naga / San Fernando / new Active stops.
+    const results = data.ok ? (data.results || []) : [];
+    if (results.length) {
+      if (_cache.size >= 50) _cache.delete(_cache.keys().next().value);
+      _cache.set(key, results);
+    }
     return { ok: true, results, error: null };
   } catch (_) {
     return { ok: false, results: [], error: "No internet. Check your connection and try again." };
   }
+}
+
+function clearLocationCache() {
+  _cache.clear();
 }
 
 /** Data: look up a coordinate in the local trip catalog. */
@@ -107,7 +123,11 @@ function buildDropdown(results, onSelect, highlightText, emptyMsg) {
     grouped.get(city).push(loc);
   });
 
-  for (const city of LOCATION_CITIES) {
+  const cityOrder = [
+    ...LOCATION_CITIES,
+    ...[...grouped.keys()].filter((city) => !LOCATION_CITIES.includes(city)),
+  ];
+  for (const city of cityOrder) {
     const locs = grouped.get(city);
     if (!locs?.length) continue;
     const group = document.createElement("li");
@@ -316,6 +336,7 @@ window.LocationSearch = {
   reverseGeocode,
   getRecents,
   saveRecent,
+  clearLocationCache,
 };
 
 window.LocationPickers = {};

@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Commuter Dashboard | Biyahero</title>
-  <link rel="preconnect" href="https://fonts.cdnfonts.com">
-  <link href="https://fonts.cdnfonts.com/css/mona-sans" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
   <link rel="stylesheet" href="../css/shared.css">
   <link rel="stylesheet" href="../css/commuter.css">
@@ -14,7 +15,6 @@
   <link rel="stylesheet" href="../css/biyahero-theme.css">
   <link rel="stylesheet" href="../css/biyahero-design.css">
   <link rel="stylesheet" href="../css/index.css">
-  <link rel="stylesheet" href="../css/fare-guide.css">
   <link rel="stylesheet" href="../css/report-page.css">
   <link rel="stylesheet" href="../css/commuter-dashboard.css">
 </head>
@@ -25,8 +25,8 @@
   <main class="report-page commuter-content" id="main" tabindex="-1">
     <header class="report-hero">
       <time id="dashboard-date"></time>
-      <h1 id="dashboard-greeting">Good day</h1>
-      <p>Plan your next Cebu trip and keep track of your routes and reports.</p>
+      <h1 id="dashboard-greeting">Kumusta!</h1>
+      <p>Plan your next Cebu trip and check live route updates.</p>
     </header>
 
     <section aria-labelledby="quick-plan-title">
@@ -55,10 +55,9 @@
       <h2 id="quick-actions-title">Quick actions</h2>
       <div class="commuter-actions">
         <a class="report-card commuter-action" href="commuter-plan-trip.html"><i class="ri-route-line" aria-hidden="true"></i><strong>Plan a Trip</strong><span>Find where to board and transfer.</span></a>
-        <a class="report-card commuter-action" href="routes.html"><i class="ri-bus-line" aria-hidden="true"></i><strong>Routes</strong><span>Look up Cebu jeepney and bus routes.</span></a>
         <a class="report-card commuter-action" href="commuter-fares.html"><i class="ri-coins-line" aria-hidden="true"></i><strong>Fares</strong><span>Check what your ride may cost.</span></a>
         <a class="report-card commuter-action" href="updates.html"><i class="ri-notification-3-line" aria-hidden="true"></i><strong>Updates</strong><span>Check route changes and road notices.</span></a>
-        <a class="report-card commuter-action" href="#report-issue"><i class="ri-flag-line" aria-hidden="true"></i><strong>Report an Issue</strong><span>Tell route staff what needs a fix.</span></a>
+        <a class="report-card commuter-action" href="report.html"><i class="ri-flag-line" aria-hidden="true"></i><strong>Report an Issue</strong><span>Tell route staff what needs a fix.</span></a>
       </div>
     </section>
 
@@ -78,193 +77,6 @@
       <button class="report-button" id="updates-retry" type="button" hidden>Try again</button>
       <ul id="dashboard-updates" class="commuter-list"></ul>
     </section>
-
-    <section aria-labelledby="fare-estimator-heading">
-      <div class="fare-layout commuter-fare">
-        <section class="fare-card fare-estimator" aria-labelledby="fare-estimator-heading">
-          <h2 id="fare-estimator-heading">Estimate a fare</h2>
-          <form id="fare-form" novalidate>
-            <div class="fare-endpoint-layout">
-              <div class="fare-endpoint-fields">
-                <div class="trip-picker-wrap">
-                  <label for="fare-from-input">From</label>
-                  <div class="trip-picker-inner" data-location-picker id="fare-from-picker">
-                    <i class="ri-map-pin-2-line trip-picker-icon" aria-hidden="true"></i>
-                    <input type="text" id="fare-from-input" data-location-input placeholder="Search a place…" autocomplete="off" required />
-                    <input type="hidden" data-location-value />
-                  </div>
-                  <p class="loc-field-error" data-location-error hidden></p>
-                </div>
-                <div class="trip-picker-wrap">
-                  <label for="fare-to-input">To</label>
-                  <div class="trip-picker-inner" data-location-picker id="fare-to-picker">
-                    <i class="ri-map-pin-line trip-picker-icon" aria-hidden="true"></i>
-                    <input type="text" id="fare-to-input" data-location-input placeholder="Search a place…" autocomplete="off" required />
-                    <input type="hidden" data-location-value />
-                  </div>
-                  <p class="loc-field-error" data-location-error hidden></p>
-                </div>
-              </div>
-              <button class="fare-swap" id="fare-swap" type="button" aria-label="Swap From and To" title="Swap From and To">
-                <i class="ri-arrow-up-down-line" aria-hidden="true"></i>
-              </button>
-            </div>
-
-            <fieldset class="fare-mode-field">
-              <legend>Vehicle mode</legend>
-              <div class="fare-mode-options">
-                <button type="button" class="fare-mode-option" data-fare-mode="traditional" aria-pressed="false">Traditional Jeep</button>
-                <button type="button" class="fare-mode-option is-selected" data-fare-mode="modern-jeep" aria-pressed="true">Modern Jeep</button>
-                <button type="button" class="fare-mode-option" data-fare-mode="bus" aria-pressed="false">Bus</button>
-              </div>
-            </fieldset>
-
-            <p class="fare-form-error" id="fare-error" role="alert" aria-live="polite"></p>
-            <div class="fare-form-actions">
-              <button class="btn btn-primary fare-calculate" type="submit" id="fare-submit">
-                <span id="fare-submit-label">Calculate Fare</span>
-                <i class="ri-arrow-right-line" aria-hidden="true"></i>
-              </button>
-              <button class="fare-clear" id="fare-clear" type="button">Clear</button>
-            </div>
-          </form>
-        </section>
-          <section class="fare-total-card" aria-labelledby="fare-total-heading">
-            <div class="fare-results-heading">
-              <h2 id="fare-total-heading">Estimated total</h2>
-              <div class="fare-trip-stats" id="fare-trip-stats" hidden>
-                <span id="fare-distance"></span>
-                <span id="fare-transfers"></span>
-              </div>
-            </div>
-            <div class="fare-total-grid">
-              <div class="fare-total-option">
-                <span>Regular</span>
-                <output class="fare-total-card__amount" id="fare-total" aria-label="Regular fare" aria-live="polite">—</output>
-              </div>
-              <div class="fare-total-option fare-total-option--discount">
-                <span>Student / Senior / PWD (20% off)</span>
-                <output class="fare-total-card__amount" id="fare-discount-total" aria-label="Eligible discounted fare" aria-live="polite">—</output>
-                <small class="fare-discount-note" id="fare-discount-note"></small>
-              </div>
-            </div>
-            <p class="fare-total-card__route" id="fare-route-label" role="status">Choose From and To, then calculate.</p>
-          </section>
-        <p id="fare-meta" class="fare-meta"></p>
-      </div>
-    </section>
-
-    <section class="report-layout" id="report-issue" aria-labelledby="compose-title">
-      <div class="report-card report-compose">
-        <h2 id="compose-title">Report an issue</h2>
-        <p>Your draft saves in this tab as you type.</p>
-        <form id="report-form">
-          <fieldset>
-            <legend>Category</legend>
-            <div class="report-categories">
-              <label><input type="radio" name="category" value="incorrect_stop" checked>Incorrect or missing stop</label>
-              <label><input type="radio" name="category" value="route_change">Route change or rerouting</label>
-              <label><input type="radio" name="category" value="outdated_fare">Outdated fare information</label>
-              <label><input type="radio" name="category" value="service_disruption">Road closure or traffic delay</label>
-              <label hidden><input type="radio" name="category" value="missing_stop" disabled>Missing stop</label>
-              <label hidden><input type="radio" name="category" value="other" disabled>Other route concern</label>
-            </div>
-          </fieldset>
-
-          <div>
-            <div class="report-field-label">
-              <label for="report-location">Affected route or stop</label>
-              <span>Required</span>
-            </div>
-            <input id="report-location" name="location" type="text" maxlength="160" required
-              placeholder="e.g., Route 01K at Pier 1, or Banilad Flyover southbound stop" autocomplete="off">
-            <div class="report-quick">
-              <span>Quick fill</span>
-              <button type="button" data-location="01K Pier 1">01K Pier 1</button>
-              <button type="button" data-location="13C Banilad">13C Banilad</button>
-              <button type="button" data-location="04L IT Park">04L IT Park</button>
-              <button type="button" data-location="Osmeña Blvd">Osmeña Blvd</button>
-            </div>
-          </div>
-
-          <div>
-            <div class="report-field-label">
-              <label for="report-desc">Description</label>
-              <span id="description-hint">Include a landmark, direction, or fare you saw</span>
-            </div>
-            <textarea id="report-desc" name="description" rows="4" minlength="10" maxlength="400" required
-              aria-describedby="description-hint description-count"
-              placeholder="Describe what changed (e.g., Jeepney 01K now boards along M.J. Cuenco Ave beside Fort San Pedro due to road works)…"></textarea>
-            <div class="report-draft">
-              <span id="draft-status" role="status">Draft stays in this tab</span>
-              <span id="description-count">0 / 400</span>
-            </div>
-          </div>
-
-          <div>
-            <div class="report-field-label">
-              <label for="report-contact">Contact email or mobile</label>
-              <span id="contact-hint">Optional · for follow-up about this report</span>
-            </div>
-            <input id="report-contact" name="contact" type="text" maxlength="120" autocomplete="off"
-              aria-describedby="contact-hint" placeholder="commuter@example.com or 09XX XXX XXXX">
-          </div>
-
-          <details id="report-extras" hidden>
-            <summary>Add more details or photos</summary>
-            <div class="report-extra-fields">
-              <label>Suggested correction <input name="suggested_correction" type="text" maxlength="1000"></label>
-              <label>When did you see this? <input name="observed_at" type="datetime-local"></label>
-              <div class="report-coordinates">
-                <label>Latitude <input name="lat" type="number" min="-90" max="90" step="any"></label>
-                <label>Longitude <input name="lng" type="number" min="-180" max="180" step="any"></label>
-                <button type="button" class="report-button" id="use-my-location">Use my location</button>
-              </div>
-              <label>Photos (up to 3, 5 MB each) <input name="photos" type="file" accept="image/*" multiple></label>
-            </div>
-          </details>
-
-          <p id="form-error" class="report-message report-error" role="alert" hidden></p>
-          <div id="similar-box" class="report-message" hidden>
-            <p>Staff already have a similar report. If yours adds something new, you can still send it.</p>
-            <button type="button" class="report-button" id="confirm-similar">Send anyway</button>
-          </div>
-          <div class="report-actions report-form-actions">
-            <button type="button" class="report-button" id="clear-draft">Clear draft</button>
-            <button type="submit" class="report-button report-primary" id="submit-report" hidden>Send report <span aria-hidden="true">→</span></button>
-          </div>
-        </form>
-        <p id="report-confirm" aria-live="polite" class="report-message report-success" role="status"></p>
-      </div>
-      <div class="report-sidebar">
-        <section class="report-card" aria-labelledby="my-reports-title">
-          <div class="report-card-heading">
-            <h2 id="my-reports-title">My reports</h2>
-            <button type="button" class="report-chip" id="refresh-reports" hidden>Refresh</button>
-          </div>
-          <p class="report-empty" id="reports-status" role="status">Loading your reports?</p>
-          <div id="my-reports-list" class="report-history"></div>
-        </section>
-        <details class="report-card commuter-verification">
-          <summary>How reports are verified</summary>
-          <p>Staff check passenger reports before making changes to published routes.</p>
-          <ol class="report-steps" role="list">
-            <li>
-              <span class="report-step-number" aria-hidden="true">1</span>
-              <div><h3>Passenger report</h3><p>Your report gets a tracking ID and starts as <em>Pending review</em>.</p></div>
-            </li>
-            <li>
-              <span class="report-step-number" aria-hidden="true">2</span>
-              <div><h3>Administrator review and verification</h3><p>Route staff check sources such as CCTO advisories, LTFRB fare tables, or what they see on the route.</p></div>
-            </li>
-            <li>
-              <span class="report-step-number" aria-hidden="true">3</span>
-              <div><h3>Approval and route update</h3><p>Once staff publish a verified change, it can appear on Plan a Trip or Route Updates.</p></div>
-            </li>
-          </ol>
-        </details>
-      </div>
-    </section>
   </main>
 
   <footer class="landing-footer">
@@ -274,8 +86,6 @@
   <script src="../js/user-soft.js"></script>
   <script src="../js/location-search.js"></script>
   <script src="../js/home-search.js"></script>
-  <script src="../js/fare-guide.js"></script>
-  <script src="../js/user-reports.js"></script>
   <script src="../js/commuter-dashboard.js"></script>
 </body>
 </html>

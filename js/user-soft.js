@@ -2,7 +2,7 @@
  * user-soft.js — Guest-first session helper
  * =========================================
  * Public pages work with NO account.
- * Log in / Sign up is only needed for realtime reports (and staff tools).
+ * Login is only needed for realtime reports (and staff tools).
  * Does NOT redirect guests to login.
  */
 
@@ -56,17 +56,11 @@ window.biyaheroSessionReady = (async function () {
       const links = template.content.cloneNode(true);
       const accountLink = links.querySelector("a");
       if (user.role === "route_admin") {
-        accountLink.href = "staff-route-desk.html";
-        accountLink.textContent = "Route desk";
+        accountLink.href = "RouteAdminDashboard.html";
+        accountLink.textContent = "Route admin";
       } else if (user.role === "system_admin") {
-        accountLink.href = "system-admin.html";
+        accountLink.href = "AdminDashboard.html";
         accountLink.textContent = "System admin";
-        if (user.can_manage_routes) {
-          const routeLink = accountLink.cloneNode(true);
-          routeLink.href = "staff-route-desk.html";
-          routeLink.textContent = "Route desk";
-          links.append(routeLink);
-        }
       } else {
         const dashboard = accountLink.cloneNode(false);
         dashboard.href = "CommuterDashboard.html";
@@ -82,16 +76,32 @@ window.biyaheroSessionReady = (async function () {
   const avatarEls = document.querySelectorAll(".user-avatar");
   const nameEls = document.querySelectorAll(".user-name");
 
+  function paintAvatar(el, nextUser) {
+    if (!el) return;
+    if (nextUser && nextUser.avatar_url) {
+      el.classList.add("has-photo");
+      el.replaceChildren();
+      const img = document.createElement("img");
+      img.src = nextUser.avatar_url;
+      img.alt = "";
+      el.appendChild(img);
+      return;
+    }
+    el.classList.remove("has-photo");
+    el.textContent = (nextUser && nextUser.initials) || "??";
+  }
+
+  window.biyaheroPaintAvatar = paintAvatar;
+
   if (user) {
-    avatarEls.forEach((el) => {
-      el.textContent = user.initials || "??";
-    });
+    avatarEls.forEach((el) => paintAvatar(el, user));
     nameEls.forEach((el) => {
       el.textContent = user.fullname || "";
     });
     window.biyaheroUser = user;
   } else {
     avatarEls.forEach((el) => {
+      el.classList.remove("has-photo");
       el.textContent = "G";
     });
     nameEls.forEach((el) => {
@@ -100,13 +110,14 @@ window.biyaheroSessionReady = (async function () {
     window.biyaheroUser = null;
   }
 
-  // Guest: header button = Log in (optional). Logged-in: Log out.
+  // Guest: header button = Login (optional). Logged-in: Log out.
   document.querySelectorAll(".btn-logout").forEach((btn) => {
     const label = btn.querySelector("[data-session-action]") ||
       (btn.matches("[data-session-action]") ? btn : null);
     if (!signedIn) {
-      btn.setAttribute("aria-label", "Log in");
-      btn.title = "Log in to your account";
+      btn.setAttribute("aria-label", "Login");
+      btn.title = "Login to your account";
+      if (label) label.textContent = "Login";
       const icon = btn.querySelector("i");
       if (icon) {
         icon.className = "ri-login-box-line";
@@ -134,10 +145,10 @@ window.biyaheroSessionReady = (async function () {
         });
         const data = await res.json();
         sessionStorage.removeItem("biyahero_user");
-        window.location.href = data.redirect || "/html/dashboard.html";
+        window.location.href = data.redirect || "/";
       } catch (_) {
         sessionStorage.removeItem("biyahero_user");
-        window.location.href = "/html/dashboard.html";
+        window.location.href = "/";
       }
     });
   });

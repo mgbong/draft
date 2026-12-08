@@ -26,7 +26,7 @@
   --color-alert: #b42318;
   --color-alert-bg: #fdeceb;
 
-  --font-family-primary: "Mona Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-family-primary: "Plus Jakarta Sans", "Mona Sans", system-ui, -apple-system, sans-serif;
   --font-size-xs: 9px;
   --font-size-sm: 11px;
   --font-size-md: 12px;

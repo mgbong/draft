@@ -47,7 +47,7 @@
       "code": "01K",
       "name": "Colon – SM City Cebu",
       "mode": "jeepney",
-      "stops": ["Colon Street", "Carbon Market", "Fuente Osmeña Circle", "Ayala Center Cebu", "SM City Cebu"],
+      "stops": ["Colon Street", "Carbon Market", "Fuente Osmeña Circle", "Capitol Site", "Ayala Center Cebu", "Mabolo", "SM City Cebu", "Cebu North Bus Terminal"],
       "base_fare": 13,
       "hours_from": "05:00",
       "hours_to": "22:00",
@@ -87,7 +87,7 @@
       "code": "13C",
       "name": "Parkmall – IT Park",
       "mode": "jeepney",
-      "stops": ["Parkmall", "Ayala Center Cebu", "IT Park"],
+      "stops": ["Parkmall", "Parkmall Jeepney Terminal", "Ayala Center Cebu", "IT Park"],
       "base_fare": 15,
       "hours_from": "05:30",
       "hours_to": "21:00",
@@ -97,7 +97,7 @@
       "code": "BUS-02",
       "name": "Tabunok – South Bus Terminal",
       "mode": "bus",
-      "stops": ["Tabunok", "Bulacao", "Cebu South Bus Terminal"],
+      "stops": ["Tabunok Alturas Terminal", "Tabunok", "Bulacao", "Cebu South Bus Terminal"],
       "base_fare": 18,
       "hours_from": "05:00",
       "hours_to": "20:00",
@@ -107,7 +107,7 @@
       "code": "BUS-03",
       "name": "City of Naga – South Bus Terminal",
       "mode": "bus",
-      "stops": ["City of Naga Proper", "Inayagan", "Tinaan", "Colon Naga", "Tabunok", "Bulacao", "Cebu South Bus Terminal"],
+      "stops": ["San Fernando Town Hall", "City of Naga Proper", "Inayagan", "Tinaan", "Colon Naga", "Tabunok", "Bulacao", "Cebu South Bus Terminal"],
       "base_fare": 22,
       "hours_from": "05:00",
       "hours_to": "20:00",
@@ -144,7 +144,69 @@
       "name": "Minglanilla to Basak",
       "mode": "jeepney",
       "source_url": "https://wiki.openstreetmap.org/wiki/Public_transportation_in_Metro_Cebu",
-      "stops": ["Minglanilla Municipal Hall", "Basak Pardo"]
+      "stops": [
+        "Minglanilla Municipal Hall",
+        "Tabunok",
+        "Bulacao",
+        "Basak Pardo",
+        "Cebu South Bus Terminal",
+        "Carbon Market",
+        "Colon Street"
+      ]
+    },
+    {
+      "code": "06G",
+      "name": "Guadalupe – Colon",
+      "mode": "jeepney",
+      "stops": ["Guadalupe", "Capitol Site", "Fuente Osmeña Circle", "Colon Street"]
+    },
+    {
+      "code": "12M",
+      "name": "Mambaling – Colon",
+      "mode": "jeepney",
+      "stops": ["Mambaling", "Labangon", "Carbon Market", "Colon Street"]
+    },
+    {
+      "code": "17B",
+      "name": "Mabolo – IT Park",
+      "mode": "jeepney",
+      "stops": ["Mabolo", "Banilad", "Ayala Center Cebu", "IT Park"]
+    },
+    {
+      "code": "21T",
+      "name": "Talisay Hall – South Bus",
+      "mode": "jeepney",
+      "stops": ["Talisay City Hall", "Tabunok", "Bulacao", "Cebu South Bus Terminal"]
+    },
+    {
+      "code": "43M",
+      "name": "Minglanilla barangays – Tabunok",
+      "mode": "jeepney",
+      "stops": ["Tungkop", "Tunghaan", "Minglanilla Municipal Hall", "Tabunok"]
+    },
+    {
+      "code": "44",
+      "name": "Naga – Colon via Basak",
+      "mode": "jeepney",
+      "stops": ["City of Naga Proper", "Inayagan", "Tabunok", "Bulacao", "Basak Pardo", "Carbon Market", "Colon Street"]
+    },
+    {
+      "code": "44A",
+      "name": "Naga – Basak",
+      "mode": "jeepney",
+      "stops": ["City of Naga Proper", "Colon Naga", "Tabunok", "Basak Pardo"]
+    },
+    {
+      "code": "45",
+      "name": "San Fernando – Colon",
+      "mode": "jeepney",
+      "stops": ["San Fernando Town Hall", "City of Naga Proper", "Tabunok", "Bulacao", "Basak Pardo", "Colon Street"]
+    },
+    {
+      "code": "BUS-N",
+      "name": "North Bus Terminal – Parkmall",
+      "mode": "bus",
+      "stops": ["Cebu North Bus Terminal", "SM City Cebu", "Mabolo", "Parkmall"]
     }
   ]
 }

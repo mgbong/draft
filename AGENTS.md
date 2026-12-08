@@ -77,7 +77,7 @@ It is **not** magic live GPS for every jeep, **not** ticket pay, **not** full ci
 
 Route Planning lives in `routing/planner.py` (smart brain), Plan Trip UI + map (`html/plan-trip.html`, `js/plan-trip-map.js`), and the storybook in `docs/ROUTE_PLANNING.md`. Guests can plan; save trips on-device with no account. Check with `python test_routing.py`.
 
-Route Information + Reports: `services/route_info.py`, `services/reports.py`, public pages `routes.html` / `updates.html` / `report.html`, staff desk `staff-route-desk.html`. Docs: `docs/ROUTE_INFO_AND_REPORTS.md`. Guests may view everything; **only realtime reports need Log in / Sign up**.
+Route Information + Reports: `services/route_info.py`, `services/reports.py`, public pages `routes.html` / `updates.html` / `report.html`, Route Information Admin desk `RouteAdminDashboard.html` (legacy `staff-route-desk.html` redirects). Docs: `docs/ROUTE_INFO_AND_REPORTS.md`. Guests may view everything; **only realtime reports need Log in / Sign up**.
 
 ---
 

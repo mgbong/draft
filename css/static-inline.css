@@ -79,7 +79,8 @@
 .plan-commute-only {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: clamp(16px, 3vw, 18px);
 }
 
 .trip-commute-panel {
@@ -100,10 +101,16 @@
 }
 
 .trip-commute-panel__form {
-  display: grid;
-  grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr) auto;
-  gap: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(16px, 3vw, 26px);
   align-items: end;
+}
+
+.trip-commute-panel__form .trip-commute-field {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .trip-commute-field {
@@ -125,7 +132,9 @@
 
 .trip-select-wrap select {
   width: 100%;
-  height: 64px;
+  height: clamp(52px, 12vw, 64px);
+  min-width: 0;
+  max-width: 100%;
   padding: 0 52px 0 18px;
   border: 1.5px solid #d8dde2;
   border-radius: 14px;
@@ -155,8 +164,10 @@
 }
 
 .trip-commute-btn {
-  height: 64px;
-  min-width: 190px;
+  height: clamp(52px, 12vw, 64px);
+  min-width: min(190px, 100%);
+  flex: 1 1 160px;
+  max-width: 100%;
   border: none;
   border-radius: 18px;
   background: linear-gradient(180deg, #111A41 0%, #111A41 100%);
@@ -207,30 +218,5 @@
 .trip-map .leaflet-container {
   height: 100%;
   font-family: var(--font-body);
-}
-
-@media (max-width: 900px) {
-  .trip-commute-panel__form {
-    grid-template-columns: 1fr;
-  }
-
-  .trip-commute-btn {
-    width: 100%;
-  }
-}
-
-@media (max-width: 560px) {
-  .plan-commute-only {
-    gap: 16px;
-  }
-
-  .trip-commute-panel__title {
-    font-size: 2rem;
-  }
-
-  .trip-select-wrap select,
-  .trip-commute-btn {
-    height: 56px;
-  }
 }
 

@@ -76,12 +76,12 @@ Components must consume semantic tokens defined in one shared theme layer (`:roo
 | **Plan a trip** | Full route planner with stacked origin/destination inputs, vertical swap button, GPS location, map pin selection, mode filters, route comparison cards, and interactive GIS map | Yes |
 | **Route results** | Compare and rank valid alternative journeys (`Cheapest`, `Fastest`, `Fewest transfers`, `Shortest walk`) | Yes |
 | **Trip itinerary** | Detailed step-by-step boarding, drop-off, transfers, walking legs, GIS route geometry, and fare breakdown | Yes |
-| **Routes & Fares** | Browse validated Cebu jeepney/bus codes and estimate fares via the LTFRB Region VII matrix | Yes |
+| **Fares** | Estimate fares via the LTFRB Region VII matrix | Yes |
 | **Route updates** | View published, verified route changes, reroutes, road closures, and service advisories | Yes |
 | **Report an issue** | Submit a route/fare/stop concern for administrator review (confirm backend policy before enabling) | Proposed (confirm policy) |
 | **Sign in / Register** | Optional transition to account features | Optional — never required for core planning |
 
-- **Navigation Rules:** Expose `Home`, `Plan a trip`, `Routes`, `Fares`, `Updates`, `Report an issue` (if enabled), and `Log in` / `Plan a Trip` CTA. Indicate the active page with both bold white text and an orange bottom bar/pill indicator—never color alone.
+- **Navigation Rules:** Expose `Home`, `Plan a trip`, `Fares`, `Updates`, `Report an issue` (if enabled), and `Log in` / `Plan a Trip` CTA. Indicate the active page with both bold white text and an orange bottom bar/pill indicator—never color alone.
 - **Strict Guest Boundaries:** Guest mode must never display an authenticated greeting, personal dashboard, profile menu, logout button, persistent trip history, operator tools, or administrator controls.
 - **Optional Scope Transparency:** Do not advertise unimplemented features (such as saved routes or offline packs) as active. If approved as account-only features, clearly state that sign-in is required only to save items.
 

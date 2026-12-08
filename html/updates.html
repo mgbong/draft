@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Route &amp; Traffic Updates — Biyahero</title>
-  <link rel="preconnect" href="https://fonts.cdnfonts.com" />
-  <link href="https://fonts.cdnfonts.com/css/mona-sans" rel="stylesheet" />
+  <title>Live Updates — Biyahero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css" />
   <link rel="stylesheet" href="../css/shared.css" />
   <link rel="stylesheet" href="../css/commuter.css" />
@@ -15,7 +16,7 @@
   <link rel="stylesheet" href="../css/biyahero-design.css" />
   <link rel="stylesheet" href="../css/index.css" />
   <link rel="stylesheet" href="../api/leaflet/dist/leaflet.css" />
-  <link rel="stylesheet" href="../css/updates-page.css" />
+  <link rel="stylesheet" href="../css/updates-page.css?v=browse-1" />
 {% if commuter_nav %}
   <link rel="stylesheet" href="../css/report-page.css">
   <link rel="stylesheet" href="../css/commuter-dashboard.css">
@@ -32,27 +33,19 @@
 
   <div class="sm-page" id="app-shell">
     <main class="sm-main updates-content" id="main" tabindex="-1">
-      <div class="sample-notice" role="note">
-        <span class="sample-dot" aria-hidden="true"></span>
-        <span>Public route updates · Feed refreshes automatically</span>
-      </div>
-
-      <div class="page-header">
+      <header class="updates-page__intro">
         <div class="page-title-block">
-          <h1>Route &amp; Traffic Updates</h1>
-          <p>Verified route changes are separated from general traffic advisories. Each update lists its authorized source and timestamp.</p>
+          <h1 id="updates-hero-title">Live <span class="updates-title-accent">Updates</span></h1>
+          <p>Verified route changes are separated from general traffic advisories.</p>
         </div>
         <div class="header-cta-group">
-          <a href="report.html" class="btn-secondary-pill">
+          <a href="report.html" class="btn-primary-pill">
             <i class="ri-flag-line" aria-hidden="true"></i>
             <span>Report an issue</span>
-          </a>
-          <a href="plan-trip.html" class="btn-primary-pill">
-            <span>Plan a Trip</span>
             <i class="ri-arrow-right-line" aria-hidden="true"></i>
           </a>
         </div>
-      </div>
+      </header>
 
       <section class="frosted-card disruption-hero-card" aria-labelledby="hero-disruption-title">
         <div class="disruption-top">
@@ -69,42 +62,44 @@
         <div id="hero-comparison-container" class="alt-comparison-grid tabular"></div>
       </section>
 
-      <section class="frosted-card filter-bar" aria-label="Filter route and traffic updates">
-        <div class="filter-top-row">
+      <section class="updates-browse" aria-labelledby="updates-browse-title">
+        <div class="updates-browse__intro">
+          <h2 id="updates-browse-title">Find an update</h2>
+          <p>Search by route, stop, or place. Pick a type below to narrow the list.</p>
+        </div>
+
+        <div class="updates-browse__tabs category-tabs" role="radiogroup" aria-label="Filter by update type">
+          <button type="button" class="cat-tab" role="radio" aria-checked="true" data-cat="all">All updates</button>
+          <button type="button" class="cat-tab" role="radio" aria-checked="false" data-cat="verified">Verified route changes</button>
+          <button type="button" class="cat-tab" role="radio" aria-checked="false" data-cat="traffic">Traffic &amp; service advisories</button>
+        </div>
+
+        <div class="updates-browse__search-row">
           <div class="search-input-wrap">
             <i class="ri-search-line" aria-hidden="true"></i>
-            <input type="search" id="search-input" placeholder="Search by route code, stop, or corridor…" aria-label="Search route and traffic updates" />
+            <input type="search" id="search-input" placeholder="Search a route, stop, or place…" aria-label="Search route and traffic updates" />
             <button type="button" id="btn-clear-search" class="btn-clear-search" aria-label="Clear search" hidden><i class="ri-close-line" aria-hidden="true"></i></button>
           </div>
           <select id="severity-select" class="severity-select" aria-label="Filter by severity">
-            <option value="all">All severity levels</option>
+            <option value="all">All levels</option>
             <option value="critical">Critical</option>
             <option value="warning">Warning</option>
             <option value="info">Info</option>
           </select>
-          <div class="refresh-group">
-            <button type="button" id="btn-refresh" class="btn-refresh">
-              <i class="ri-refresh-line" aria-hidden="true"></i>
-              <span>Refresh</span>
-            </button>
-          </div>
+          <button type="button" id="btn-refresh" class="btn-refresh">
+            <i class="ri-refresh-line" aria-hidden="true"></i>
+            <span>Refresh</span>
+          </button>
         </div>
 
-        <div class="filter-bottom-row">
-          <div class="category-tabs" role="radiogroup" aria-label="Filter by update type">
-            <button type="button" class="cat-tab" role="radio" aria-checked="true" data-cat="all">All updates</button>
-            <button type="button" class="cat-tab" role="radio" aria-checked="false" data-cat="verified">Verified route changes</button>
-            <button type="button" class="cat-tab" role="radio" aria-checked="false" data-cat="traffic">Traffic &amp; service advisories</button>
-          </div>
-          <div class="meta-controls">
-            <label class="checkbox-label">
-              <input type="checkbox" id="show-expired" />
-              <span>Show expired advisories</span>
-            </label>
-            <span id="last-checked-text" class="tabular" role="status" aria-live="polite">Checking feed…</span>
-          </div>
+        <div class="updates-browse__meta">
+          <label class="checkbox-label">
+            <input type="checkbox" id="show-expired" />
+            <span>Show old notices too</span>
+          </label>
+          <span id="last-checked-text" class="updates-browse__checked tabular" role="status" aria-live="polite">Checking feed…</span>
         </div>
-        <p id="refresh-detail" class="refresh-detail" role="status"></p>
+        <p id="refresh-detail" class="updates-browse__note" role="status"></p>
       </section>
 
       <section class="feed-section" id="verified-section" aria-labelledby="verified-heading">
@@ -133,32 +128,6 @@
           <span id="traffic-count" class="count-pill tabular">Loading…</span>
         </div>
         <div id="traffic-list" class="cards-stack" aria-live="polite"></div>
-      </section>
-
-      <section class="frosted-card transparency-card" aria-label="Verification workflow and data sources">
-        <div class="transparency-col">
-          <h3>
-            <i class="ri-check-line" aria-hidden="true"></i>
-            <span>Report Verification Pipeline</span>
-          </h3>
-          <p>Passenger reports do not change published routes by themselves. Each change is reviewed before publication.</p>
-          <div class="pipeline-steps" role="list">
-            <span class="pipe-node" role="listitem">Passenger Report</span>
-            <i class="pipe-arrow ri-arrow-right-line" aria-hidden="true"></i>
-            <span class="pipe-node" role="listitem">Staff Review</span>
-            <i class="pipe-arrow ri-arrow-right-line" aria-hidden="true"></i>
-            <span class="pipe-node" role="listitem">Verification</span>
-            <i class="pipe-arrow ri-arrow-right-line" aria-hidden="true"></i>
-            <span class="pipe-node final" role="listitem">Published Update</span>
-          </div>
-        </div>
-        <div class="transparency-col">
-          <h3>
-            <i class="ri-database-2-line" aria-hidden="true"></i>
-            <span>Authorized Update Sources</span>
-          </h3>
-          <ul id="source-list" class="source-list" aria-live="polite"></ul>
-        </div>
       </section>
     </main>
   </div>
@@ -204,6 +173,6 @@
   </div>
   <script src="../js/user-soft.js"></script>
   <script src="../api/leaflet/dist/leaflet.js"></script>
-  <script src="../js/advisories.js"></script>
+  <script src="../js/advisories.js?v=browse-1"></script>
 </body>
 </html>
