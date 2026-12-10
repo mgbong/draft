@@ -10,10 +10,13 @@ const loginPassword = document.querySelector("#login-password");
 const loginError    = document.querySelector("#login-error");
 const submitBtn     = loginForm?.querySelector('[type="submit"]');
 
+const defaultSubmitHtml = submitBtn ? submitBtn.innerHTML : 'Log in <i class="ri-arrow-right-line" aria-hidden="true"></i>';
+
 function setError(msg) {
   if (!loginError) return;
   loginError.textContent = msg;
   loginError.classList.add("visible");
+  window.BiyaheroAuthMotion?.shakeError(loginError, document.querySelector(".auth-panel"));
 }
 
 function clearError() {
@@ -47,6 +50,7 @@ loginForm?.addEventListener("submit", async (event) => {
   // Disable the button while the request is in flight
   if (submitBtn) {
     submitBtn.disabled = true;
+    submitBtn.classList.add("is-loading");
     submitBtn.textContent = "Logging in…";
   }
 
@@ -99,7 +103,8 @@ loginForm?.addEventListener("submit", async (event) => {
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.textContent = "Login";
+      submitBtn.classList.remove("is-loading");
+      submitBtn.innerHTML = defaultSubmitHtml;
     }
   }
 });

@@ -124,23 +124,25 @@ body.auth-body .site-header,
 body.lg-body .site-nav {
   width: 100%;
   margin: 0;
-  min-height: 72px;
+  min-height: 76px;
   height: auto;
+  padding: 0;
   overflow: visible;
 }
 
-body.auth-body .site-header .header-inner {
+body.auth-body .site-header .header-inner,
+body.lg-body .site-nav .auth-nav-inner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: 8px 20px;
   width: 100%;
-  max-width: 1180px;
-  min-height: 0;
+  max-width: 1440px;
+  min-height: 76px;
   height: auto;
   margin: 0 auto;
-  padding: 0;
+  padding: 12px clamp(16px, 4vw, 52px);
 }
 
 body.auth-body .site-header .brand {
@@ -207,8 +209,12 @@ body.landing-body .brand,
 
 body.sm-body .site-brand-mark,
 body.auth-body .brand-mark,
+body.auth-body .site-brand-mark,
 body.lg-body .site-brand-mark {
-  flex-basis: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
   width: 44px;
   height: 44px;
   border-radius: 14px;
@@ -225,7 +231,7 @@ body.lg-body .site-nav-links {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 2px 8px;
+  gap: 2px 10px;
   min-width: 0;
   max-width: 100%;
   padding: 0;

@@ -88,9 +88,9 @@ body.sm-body.trip-plan-body :focus-visible,
   backdrop-filter: var(--biyahero-glass-blur);
 }
 .trip-plan-body .landing-header .landing-nav {
-  min-height: var(--biyahero-space-8);
-  gap: var(--biyahero-space-1) var(--biyahero-space-3);
-  padding-block: var(--biyahero-space-2);
+  min-height: 76px;
+  gap: 8px 20px;
+  padding: 12px clamp(16px, 4vw, 52px);
 }
 .trip-plan-body .landing-header .brand {
   flex: 1 1 0;
@@ -130,7 +130,7 @@ body.sm-body.trip-plan-body :focus-visible,
 }
 .trip-plan-body .landing-header .landing-nav-links [aria-current="page"] {
   color: var(--biyahero-text-primary);
-  font-weight: 800;
+  font-weight: 700;
 }
 .trip-plan-body .landing-header .landing-nav-actions {
   flex: 1 1 0;
@@ -303,18 +303,12 @@ body.sm-body.trip-plan-body .trip-picker-inner [data-location-input]:focus-visib
   box-shadow: none !important;
 }
 
-.trip-endpoint-dot {
-  flex: 0 0 10px;
+.trip-endpoint-icon {
+  flex: 0 0 auto;
   align-self: center;
-  width: 10px;
-  height: 10px;
-  border-radius: var(--biyahero-radius-pill);
-  box-shadow: 0 0 0 4px var(--biyahero-info-soft);
-}
-.trip-endpoint-dot--origin { background: var(--biyahero-info); }
-.trip-endpoint-dot--dest {
-  background: var(--biyahero-accent);
-  box-shadow: 0 0 0 4px var(--biyahero-accent-soft);
+  color: var(--biyahero-accent);
+  font-size: 1.15rem;
+  line-height: 1;
 }
 
 .trip-endpoint-field { flex: 1 1 0; min-width: 0; }

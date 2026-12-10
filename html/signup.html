@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,87 +7,92 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
-  <link rel="stylesheet" href="../css/signup.css" />
-  <link rel="stylesheet" href="../css/static-inline.css">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/login.css" />
   <link rel="stylesheet" href="../css/biyahero-theme.css" />
   <link rel="stylesheet" href="../css/biyahero-design.css" />
+  <link rel="stylesheet" href="../css/auth-pages.css" />
 </head>
+<body class="lg-body auth-surface">
+  <a class="lg-skip" href="#signup-main">Skip to sign up</a>
 
-<body class="auth-body">
-  <a class="site-skip" href="#signup-main">Skip to content</a>
-  <header class="site-header">
-    <div class="header-inner site-nav">
-      <a class="brand" href="/" aria-label="Biyahero home">
+  <header class="lg-header site-nav">
+    <div class="auth-nav-inner">
+      <a class="lg-brand" href="/" aria-label="Biyahero home">
         <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
-        <span>Biyahero</span>
+        Biyahero
       </a>
       <nav class="site-nav-links" aria-label="Main navigation">
         <a href="/">Home</a>
-        <a href="plan-trip.html">Plan a Trip</a>
+        <a href="plan-trip.html">Plan a trip</a>
         <a href="fare-guide.html">Fares</a>
         <a href="updates.html">Updates</a>
         <a href="report.html">Report an issue</a>
       </nav>
       <div class="site-nav-actions auth-header-actions">
-        <a class="auth-header-login" href="login.html">Login</a>
+        <a class="auth-header-login" href="login.html">Log in</a>
         <a class="auth-header-plan" href="plan-trip.html">Plan a Trip</a>
       </div>
     </div>
   </header>
 
-  <main class="auth-page" id="signup-main" tabindex="-1">
-    <div class="auth-grid">
-      <div class="auth-left">
-
-        <h1 class="auth-headline">
-          <span class="navy">Join Biyahero.</span><br>
-          <span class="green">Plan smarter trips.</span>
-        </h1>
-
-        <p class="auth-desc">
-          Create a free account to submit realtime transport reports and help
-          keep route information accurate for everyone in Cebu.
+  <main class="auth-stage" id="signup-main" tabindex="-1">
+    <div class="auth-split">
+      <section class="auth-story" aria-label="Why join Biyahero">
+        <h1 class="auth-story__title">Join Biyahero. <span class="auth-story__accent">Plan smarter trips.</span></h1>
+        <p class="auth-story__lead">
+          Create a free commuter account to send realtime transport reports and help keep Cebu route info accurate for everyone.
         </p>
 
-        <ul class="checklist">
+        <ul class="auth-benefits">
           <li>
-            <i class="ri-check-line check-icon" aria-hidden="true"></i>
-            Plan trips and check routes — no account needed
+            <span class="auth-benefits__icon auth-benefits__icon--guest" aria-hidden="true"><i class="ri-map-pin-2-line"></i></span>
+            <span>Search jeepney routes, transfers, and fares anytime — no account required.</span>
           </li>
           <li>
-            <i class="ri-check-line check-icon" aria-hidden="true"></i>
-            Submit realtime reports with an account
+            <span class="auth-benefits__icon" aria-hidden="true"><i class="ri-shield-check-line"></i></span>
+            <span>Submit verified realtime route reports and keep your commuter profile in one place.</span>
           </li>
         </ul>
-      </div>
 
-      <div class="auth-card">
-        <h2 class="auth-card__title">Create Account</h2>
-        <p class="auth-card__sub">Free for all commuters.</p>
+        <div class="auth-story__cta-row">
+          <a class="auth-guest-link" href="plan-trip.html">
+            Start as Guest <i class="ri-arrow-right-line" aria-hidden="true"></i>
+          </a>
+        </div>
+      </section>
 
-        <div class="role-card-grid">
-          <div class="role-card role-card--commuter">
-            <div class="role-card__icon" aria-hidden="true">
-              <i class="ri-user-line"></i>
+      <section class="auth-panel" aria-labelledby="signup-heading">
+        <div class="auth-panel__head">
+          <h2 class="auth-panel__title" id="signup-heading">Create your account</h2>
+          <p class="auth-panel__sub">Free for all Metro Cebu commuters.</p>
+        </div>
+
+        <div class="auth-account-summary">
+          <div class="auth-account-row">
+            <span class="auth-account-badge" aria-hidden="true"><i class="ri-user-smile-line"></i></span>
+            <div class="auth-account-copy">
+              <strong>Commuter account</strong>
+              <span>Submit realtime route reports, follow your report status, and manage your profile.</span>
             </div>
-            <div class="role-card__body">
-              <p class="role-card__title">Commuter</p>
-              <p class="role-card__desc">Plan trips, check routes, submit realtime reports</p>
-            </div>
-            <a href="commuter-signup.html" class="btn btn-primary btn-full">Sign up</a>
           </div>
         </div>
 
-        <div class="auth-card__divider"></div>
+        <div class="auth-actions-stack">
+          <a href="commuter-signup.html" class="auth-submit">
+            Sign up as Commuter <i class="ri-arrow-right-line" aria-hidden="true"></i>
+          </a>
+          <a href="plan-trip.html" class="auth-secondary-btn">
+            Continue as Guest
+          </a>
+        </div>
 
-        <p class="auth-card__footer">
-          Already have an account? <a href="login.html">Login</a>
+        <p class="auth-panel__foot">
+          <span>Already have an account? <a href="login.html">Log in</a></span>
         </p>
-      </div>
+      </section>
     </div>
   </main>
-
+  <script src="../js/auth-motion.js" defer></script>
 </body>
-
 </html>

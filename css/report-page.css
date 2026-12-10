@@ -2,35 +2,42 @@ html:has(.report-body) { min-width: 0; scroll-behavior: auto; }
 
 .report-page {
   --report-inset: color-mix(in srgb, var(--biyahero-surface-base) 82%, transparent);
-  --report-padding: clamp(16px, 2.2vw, 40px);
-  width: min(100%, 1820px);
+  --report-padding: 24px;
+  width: 100%;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: clamp(28px, 3vw, 56px) clamp(16px, 3.7vw, 68px) clamp(40px, 4vw, 72px);
+  padding: 36px 24px 64px;
   color: var(--biyahero-text-primary);
   font-family: "Plus Jakarta Sans", "Mona Sans", system-ui, sans-serif;
-  font-size: clamp(1rem, 1.14vw, 1.3125rem);
-  line-height: 1.45;
+  font-size: 15px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
 .report-page :is(h1, h2, h3, p) { margin: 0; }
-.report-page :is(h1, h2, h3) { line-height: 1.16; letter-spacing: -.025em; }
-.report-page h2 { font-size: clamp(1.375rem, 1.65vw, 1.875rem); font-weight: 800; }
-.report-page h3 { font-size: 1em; font-weight: 800; }
+.report-page :is(h1, h2, h3) { line-height: 1.2; letter-spacing: -0.02em; }
+.report-page h2 { font-size: 1.35rem; font-weight: 800; }
+.report-page h3 { font-size: 1rem; font-weight: 800; }
 .report-page p { color: var(--biyahero-text-secondary); }
 .report-page :is(.report-compose, .report-layout) :is(button, input, textarea) { font-family: inherit; font-size: inherit; line-height: inherit; }
 
-.report-hero { margin-bottom: clamp(24px, 2.4vw, 44px); }
-.report-hero h1 { font-size: clamp(2.25rem, 3.5vw, 4rem); font-weight: 800; letter-spacing: -.045em; }
+.report-hero { margin-bottom: 28px; }
+.report-hero h1 {
+  margin: 0 0 8px;
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: 0.02em;
+}
 .report-hero-accent { color: #F97316; }
-.report-hero p { max-width: 41em; margin-top: .6em; font-size: 1.13em; }
+.report-hero p { max-width: 640px; margin-top: 0; font-size: 15px; line-height: 1.5; }
 
 .report-layout,
 .report-sidebar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: clamp(18px, 2vw, 36px);
+  gap: 20px;
 }
 
 .report-compose { flex: 1.43 1 31rem; }
@@ -40,7 +47,7 @@ html:has(.report-body) { min-width: 0; scroll-behavior: auto; }
   min-width: 0;
   padding: var(--report-padding);
   border: 1px solid var(--site-line);
-  border-radius: clamp(20px, 1.85vw, 34px);
+  border-radius: 20px;
   background: var(--biyahero-surface-card);
   backdrop-filter: blur(16px);
   box-shadow: 0 20px 40px -26px rgb(0 0 0 / .65);

@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Biyahero",
+  "short_name": "Biyahero",
+  "description": "Find jeepney and bus routes in Cebu.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B1120",
+  "theme_color": "#0B1120",
+  "icons": [
+    {"src": "/img/app-icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/img/app-icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

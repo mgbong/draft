@@ -8,12 +8,13 @@ Run (local only):
     python app.py
 
 Run (accessible to other devices on the same Wi-Fi):
-    python app.py --host
+    See the phone setup in README.md.
 """
 
 import os
 import sys
-import socket
+import argparse
+from ipaddress import ip_address, ip_network
 import sqlite3
 import csv
 import io
@@ -220,6 +221,29 @@ WRITE_LOCK = Lock()
 
 
 @app.before_request
+def require_router_network():
+    network = app.config.get("ROUTER_NETWORK")
+    if network is None:
+        return None
+    try:
+        if request.is_secure and ip_address(request.remote_addr) in network:
+            return None
+    except ValueError:
+        pass
+    message = "Connect to Biyahero's Wi-Fi and try again."
+    if request.path.startswith("/api/"):
+        return jsonify({"ok": False, "error": message}), 403
+    return message, 403
+
+
+@app.after_request
+def avoid_cached_router_pages(response):
+    if app.config.get("ROUTER_NETWORK") is not None:
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.before_request
 def check_same_origin_write():
     """Block cross-site browser writes that could use a signed-in session."""
     if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
@@ -305,6 +329,18 @@ def fare_number(value):
 @app.route("/")
 def index():
     return render_template("index.html", guest_page="home")
+
+
+@app.get("/app.webmanifest")
+def app_manifest():
+    return send_from_directory(os.path.join(BASE_DIR, "mobile"), "app.webmanifest",
+                               mimetype="application/manifest+json")
+
+
+@app.get("/app-worker.js")
+def app_worker():
+    return send_from_directory(os.path.join(BASE_DIR, "mobile"), "app-worker.js",
+                               mimetype="application/javascript")
 
 @app.route("/html/<path:filename>")
 def serve_html(filename):
@@ -3039,26 +3075,28 @@ def api_admin_audit_logs():
 # Run
 # ---------------------------------------------------------------------------
 if __name__ == "__main__":
-    lan_mode = "--host" in sys.argv
-    host = "0.0.0.0" if lan_mode else "127.0.0.1"
-
-    print("\n" + "=" * 50)
-    print("  Biyahero is running!")
-    print("=" * 50)
-    if lan_mode:
+    parser = argparse.ArgumentParser(description="Run Biyahero.")
+    parser.add_argument("--host", help="This PC's IPv4 address on the router")
+    parser.add_argument("--network", help="Router's IPv4 subnet, for example 192.168.1.0/24")
+    parser.add_argument("--cert", help="HTTPS certificate file")
+    parser.add_argument("--key", help="HTTPS private key file")
+    options = parser.parse_args()
+    if any((options.host, options.network, options.cert, options.key)):
+        if not all((options.host, options.network, options.cert, options.key)):
+            parser.error("Phone access needs --host, --network, --cert, and --key.")
         try:
-            local_ip = socket.gethostbyname(socket.gethostname())
-        except Exception:
-            local_ip = "<your-ip>"
-        print(f"  Local:   http://127.0.0.1:5000")
-        print(f"  Network: http://{local_ip}:5000")
-        print("\n  Other devices on the same Wi-Fi can use the Network URL.")
+            host = ip_address(options.host)
+            network = ip_network(options.network)
+        except ValueError as error:
+            parser.error(str(error))
+        private_networks = (ip_network("10.0.0.0/8"), ip_network("172.16.0.0/12"),
+                            ip_network("192.168.0.0/16"))
+        if (network.version != 4 or not any(network.subnet_of(private) for private in private_networks)
+                or host not in network or host in (network.network_address, network.broadcast_address)):
+            parser.error("Use the PC's private IPv4 address and its router subnet.")
+        app.config.update(ROUTER_NETWORK=network, TRUSTED_HOSTS=[str(host)],
+                          SESSION_COOKIE_SECURE=True)
+        print(f"On your router's Wi-Fi, open https://{host}:5000")
+        app.run(host=str(host), port=5000, ssl_context=(options.cert, options.key), debug=False)
     else:
-        print(f"  Open:    http://127.0.0.1:5000")
-        print("\n  Tip: run  python app.py --host  to share with other devices.")
-    print("=" * 50)
-    print("  Do NOT open HTML files with Live Server — use the URL above.")
-    print("=" * 50 + "\n")
-
-    app.run(debug=True, host=host, port=5000)
-80
+        app.run(host="127.0.0.1", port=5000, debug=True)

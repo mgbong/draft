@@ -2,41 +2,97 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0B1120">
   <meta name="description" content="Find jeepney and bus routes in Cebu, see where to transfer, and get an estimate of your fare with Biyahero.">
   <title>Biyahero | Cebu Route Guide</title>
+  <meta name="theme-color" content="#0B1120">
+  <link rel="manifest" href="/app.webmanifest">
+  <link rel="apple-touch-icon" href="/img/app-icon-192.png">
+  <script src="/js/install-app.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
-  <link rel="stylesheet" href="css/index.css?v=landing-photo-1">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  </noscript>
   <link rel="stylesheet" href="css/biyahero-theme.css">
   <link rel="stylesheet" href="css/biyahero-design.css">
+  <link rel="stylesheet" href="css/index.css?v=hero-impeccable-2">
+  <style>html,body{background:#0B1120;color:#F8FAFC;margin:0;}</style>
 </head>
 <body class="landing-body">
   <a class="site-skip landing-skip" href="#home">Skip to main content</a>
 
-  {% include "html/partials/guest-header.html" %}
+  <header class="landing-header guest-header">
+    <div class="landing-nav">
+      <a class="brand" href="/" aria-label="Biyahero home">
+        <span class="site-brand-mark"><img src="/img/biyahero-mark.svg" alt="" width="24" height="24"></span>
+        <span>Biyahero</span>
+      </a>
+
+      <nav class="landing-nav-links landing-nav-links--desktop" aria-label="Main navigation">
+        <a href="/" aria-current="page">Home</a>
+        <a href="/html/plan-trip.html">Plan a trip</a>
+        <a href="/html/fare-guide.html">Fares</a>
+        <a href="/html/updates.html">Updates</a>
+        <a href="/html/report.html">Report an issue</a>
+      </nav>
+
+      <div class="landing-nav-actions landing-nav-actions--desktop">
+        <a class="landing-login" href="/html/login.html"><span data-session-action>Login</span></a>
+        <a class="landing-plan" href="/html/plan-trip.html">Plan a Trip</a>
+      </div>
+
+      <details class="landing-mobile-menu">
+        <summary class="landing-menu-btn" aria-label="Open navigation menu">
+          <i class="ri-menu-3-line" aria-hidden="true"></i>
+          <span>Menu</span>
+        </summary>
+        <nav class="landing-mobile-drawer" aria-label="Mobile navigation">
+          <a href="/" aria-current="page">Home</a>
+          <a href="/html/plan-trip.html">Plan a trip</a>
+          <a href="/html/fare-guide.html">Fares</a>
+          <a href="/html/updates.html">Updates</a>
+          <a href="/html/report.html">Report an issue</a>
+          <div class="landing-mobile-drawer__actions">
+            <a class="landing-login" href="/html/login.html"><span data-session-action>Login</span></a>
+            <a class="landing-plan" href="/html/plan-trip.html">Plan a Trip</a>
+          </div>
+        </nav>
+      </details>
+    </div>
+  </header>
 
   <main id="home" class="landing-main" tabindex="-1">
     <section class="landing-stage" aria-labelledby="hero-title">
       <div class="landing-welcome">
-        <h1 id="hero-title">Less guesswork.<br>More <span>laag.</span></h1>
+        <h1 id="hero-title" class="hero-title">
+          <span class="hero-line hero-line--1">Biyahe ta,</span>
+          <span class="hero-line hero-line--2">
+            <span class="hero-accent">Cebu.</span>
+          </span>
+        </h1>
         <p class="hero-description">Find jeepney and bus routes in Cebu, see where to transfer, and get an estimate of your fare.</p>
 
         <form class="landing-search" id="landing-route-search" action="html/plan-trip.html" method="get" novalidate>
           <label class="landing-place landing-origin" for="landing-origin">
-            <span class="landing-field-icon" aria-hidden="true"><i class="ri-checkbox-blank-circle-fill"></i></span>
-            <span class="landing-field-copy"><span class="landing-field-label">Origin</span>
-              <input id="landing-origin" name="from" type="search" list="landing-place-options" placeholder="Starting point (e.g., IT Park)" autocomplete="off" required>
+            <span class="landing-field-icon" aria-hidden="true"><i class="ri-map-pin-2-line"></i></span>
+            <span class="landing-field-copy">
+              <span class="landing-field-label">Origin</span>
+              <input id="landing-origin" name="from" type="search" list="landing-place-options" placeholder="From (e.g., IT Park)" autocomplete="off" required>
             </span>
           </label>
-          <button class="landing-swap" type="button" id="landing-swap" aria-label="Swap origin and destination" title="Swap origin and destination"><i class="ri-arrow-up-down-line" aria-hidden="true"></i></button>
+          <button class="landing-swap" type="button" id="landing-swap" aria-label="Swap origin and destination" title="Swap origin and destination">
+            <i class="ri-arrow-up-down-line" aria-hidden="true"></i>
+          </button>
           <label class="landing-place landing-destination" for="landing-destination">
-            <span class="landing-field-icon" aria-hidden="true"><i class="ri-map-pin-fill"></i></span>
-            <span class="landing-field-copy"><span class="landing-field-label">Destination</span>
-              <input id="landing-destination" name="to" type="search" list="landing-place-options" placeholder="Where to? (e.g., Ayala Center Cebu)" autocomplete="off" required>
+            <span class="landing-field-icon" aria-hidden="true"><i class="ri-map-pin-line"></i></span>
+            <span class="landing-field-copy">
+              <span class="landing-field-label">Destination</span>
+              <input id="landing-destination" name="to" type="search" list="landing-place-options" placeholder="To (e.g., Ayala)" autocomplete="off" required>
             </span>
           </label>
           <button class="landing-find" type="submit">Find Route <i class="ri-arrow-right-line" aria-hidden="true"></i></button>
@@ -63,5 +119,25 @@
 
   <script src="js/location-search.js"></script>
   <script src="js/home-search.js"></script>
+  <script>
+    (function () {
+      var played = false;
+      function triggerHero() {
+        if (played || document.visibilityState !== "visible") return;
+        played = true;
+        requestAnimationFrame(function () {
+          document.body.classList.add("hero-animate");
+        });
+      }
+      if (document.visibilityState === "visible" && document.hasFocus()) {
+        triggerHero();
+      } else {
+        document.addEventListener("visibilitychange", triggerHero, { once: true });
+        window.addEventListener("focus", triggerHero, { once: true });
+        // Fallback if window opens visible without firing focus
+        setTimeout(triggerHero, 120);
+      }
+    })();
+  </script>
 </body>
 </html>

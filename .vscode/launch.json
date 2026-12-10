@@ -6,8 +6,11 @@
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/app.py",
+            "python": "C:\\Users\\Juls\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
             "cwd": "${workspaceFolder}",
-            "console": "integratedTerminal"
+            "console": "integratedTerminal",
+            "internalConsoleOptions": "neverOpen",
+            "subProcess": true
         }
     ]
 }
